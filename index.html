@@ -223,7 +223,8 @@ body.devmode #devCorner{background:#d93025;color:#fff;border-color:#d93025;opaci
 .annbar span{flex:1}
 .annbar button{background:rgba(255,255,255,.22);color:#fff;border:none;border-radius:8px;padding:3px 9px;cursor:pointer}
 .annbar.info{background:#1e7fe0}.annbar.warn{background:#c77700}.annbar.urgent{background:#d93025}
-body.has-ann .app{margin-top:42px;height:calc(100dvh - 42px)}
+body.has-ann .app{margin-top:var(--annh,42px);height:calc(100dvh - var(--annh,42px))}
+body.has-ann #chs{top:var(--annh,42px)}
 dialog select,dialog textarea{width:100%;font:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);box-sizing:border-box}
 dialog label{display:block;margin:12px 0 5px;font-size:13px;color:var(--muted)}
 dialog label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--text)}
@@ -250,6 +251,27 @@ button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .rephead span{color:var(--muted);font-size:12px}
 .repline{margin:6px 0;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
 .repnote{margin:4px 0 8px;font-size:14px}
+.bchip{font:600 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:20px;background:#d93025;color:#fff;margin-left:6px;white-space:nowrap}
+.bchip.chess{background:#b26a00}
+.banrow{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.banrow .bid{font-family:ui-monospace,Menlo,Consolas,monospace}.banrow .bmeta{flex:1 1 100%;font-size:12px;color:var(--muted)}
+.banrow button{padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;margin-left:auto}.banrow button+button{margin-left:0}
+.bform{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.bform>*{min-width:0}.bform .full{grid-column:1/-1}
+@media (max-width:560px){.bform{grid-template-columns:1fr}}
+.cgrow{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:flex;gap:10px;align-items:center;cursor:pointer;background:var(--bg)}
+.cgrow:hover{border-color:var(--accent)}.cgrow .cgm{flex:1;min-width:0;font-size:13px}.cgrow .cgm b{font-weight:600}
+.cgrow .cgs{font-size:12px;color:var(--muted)}.cgrow .cgr{font-weight:700;font-size:13px;white-space:nowrap}
+.gview{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.gbd{container-type:inline-size;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1/1;width:min(100%,380px);border-radius:4px;overflow:hidden;user-select:none}
+.gbd .csq{cursor:default}
+.gside{flex:1;min-width:220px}
+.gpl{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:6px 0;font-size:13px;flex-wrap:wrap}
+.gpl .gid{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted)}
+.gpl button,.gctl button{padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font-size:12.5px}
+.gctl{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.gmoves{max-height:180px;overflow:auto;font-size:13px;line-height:1.9;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.gmoves span{cursor:pointer;padding:1px 4px;border-radius:4px}.gmoves span.on{background:var(--accent);color:#fff}.gmoves i{color:var(--muted);font-style:normal;margin-left:4px}
+.gwarn{font-size:12px;color:#d93025;margin:4px 0}
 .ctx{font-size:12.5px;padding:3px 0;color:var(--muted)}.ctx.me{color:var(--text)}
 .repbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 
@@ -507,7 +529,7 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',functio
 <dialog id="devPanel">
   <div class="dphead"><h3>Developer panel</h3><span class="dpspacer"></span><button type="button" id="devOut">Log out</button><button type="button" id="devX" title="Close">✕</button></div>
   <div class="dptabs" id="devTabs">
-    <button type="button" data-t="overview">Overview</button><button type="button" data-t="reports">Reports</button><button type="button" data-t="bans">Bans</button>
+    <button type="button" data-t="overview">Overview</button><button type="button" data-t="reports">Reports</button><button type="button" data-t="bans">Bans</button><button type="button" data-t="games">Chess games</button>
     <button type="button" data-t="notice">Announcement</button><button type="button" data-t="switches">Switches</button><button type="button" data-t="publish">Publish</button>
   </div>
   <div id="devBody"></div>
@@ -570,7 +592,7 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',functio
     <label>Your ID</label>
     <div class="idfixed" id="setId"></div>
     <div class="note">Your ID stays the same on this browser.</div>
-    <div class="note" style="margin-top:10px">Check-ins: your app contacts the developer now and then so announcements and safety updates can reach you, and to count anonymous totals (users online, messages and calls made). Message contents are never sent.</div>
+    <div class="note" style="margin-top:10px">Check-ins: your app contacts the developer now and then so announcements and safety updates can reach you, and to count anonymous totals (users online, messages and calls made). Message contents are never sent. Chess games you play (the moves, the result and both players' IDs) are sent to the developer for moderation.</div>
     <div class="btns">
       <button type="button" id="setCancel">Cancel</button>
       <button type="submit" class="primary">Save</button>
@@ -776,11 +798,12 @@ if (ls.get('pc_pic_auto', '')) {
 let db;
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DEV_MODE ? 'talkative-dev' : 'talkative', 1);
+    const r = indexedDB.open(DEV_MODE ? 'talkative-dev' : 'talkative', 2);
     r.onupgradeneeded = () => {
-      const d = r.result;
-      d.createObjectStore('messages', { keyPath: 'id' }).createIndex('chat', 'chat');
-      d.createObjectStore('chats', { keyPath: 'id' });
+      const d = r.result, has = n => d.objectStoreNames.contains(n);
+      if (!has('messages')) d.createObjectStore('messages', { keyPath: 'id' }).createIndex('chat', 'chat');
+      if (!has('chats')) d.createObjectStore('chats', { keyPath: 'id' });
+      if (!has('games')) d.createObjectStore('games', { keyPath: 'key' });     // developer: recorded chess games
     };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -816,7 +839,17 @@ if (DEV_ID) blocked.delete(DEV_ID);   // the developer can never be blocked
 let current = null;
 /* signed settings: announcement, switches, bans */
 const DEFAULT_CFG = () => ({ v: 0, ts: 0, announce: null, flags: { calls: true, files: true, voice: true, maxFileMB: 1024 }, bans: [] });
-let cfg = DEFAULT_CFG(), banned = new Set();
+let cfg = DEFAULT_CFG(), banned = new Set(), chessBanned = new Set();
+// a ban: { id, s: 'app' (whole app) | 'chess' (chess with friends only; bots still allowed), u: ends at (ms, 0 = never), r: reason, at: when }
+const banLive = b => !b.u || b.u > Date.now();
+function refreshBans() {
+  const live = cfg.bans.filter(banLive);
+  banned = new Set(live.filter(b => b.s === 'app').map(b => b.id));
+  chessBanned = new Set(live.map(b => b.id));                   // an app ban also stops chess with friends
+}
+const banOf = (id, s) => cfg.bans.find(b => b.id === id && b.s === s && banLive(b));
+const untilTxt = u => u ? 'until ' + new Date(u).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'permanently';
+const amChessBanned = () => !DEV_MODE && chessBanned.has(myId);
 function normCfg(d) {
   const o = DEFAULT_CFG(); if (!d || typeof d !== 'object') return o;
   o.v = Math.max(0, Math.floor(+d.v || 0)); o.ts = +d.ts || 0;
@@ -825,7 +858,14 @@ function normCfg(d) {
   const f = d.flags || {};
   for (const k of ['calls', 'files', 'voice']) o.flags[k] = f[k] !== false;
   o.flags.maxFileMB = Math.min(1024, Math.max(1, Math.floor(+f.maxFileMB || 1024)));
-  o.bans = [...new Set((Array.isArray(d.bans) ? d.bans : []).filter(x => typeof x === 'string' && ID_RE.test(x) && x !== DEV_ID))].slice(0, 5000);
+  const seen = new Set();
+  for (const x of (Array.isArray(d.bans) ? d.bans : [])) {
+    const b = typeof x === 'string' ? { id: x, s: 'app', u: 0, r: '', at: 0 }          // older settings: a plain ID is a permanent app ban
+      : x && typeof x === 'object' ? { id: String(x.id || ''), s: x.s === 'chess' ? 'chess' : 'app', u: Math.max(0, Math.floor(+x.u || 0)), r: String(x.r || '').slice(0, 200), at: +x.at || 0 } : null;
+    if (!b || !ID_RE.test(b.id) || b.id === DEV_ID || seen.has(b.id + '|' + b.s)) continue;
+    seen.add(b.id + '|' + b.s); o.bans.push(b);
+    if (o.bans.length >= 5000) break;
+  }
   return o;
 }
 const flag = k => DEV_MODE || cfg.flags[k];
@@ -1121,6 +1161,7 @@ function initPeer() {
     startMailbox();
     for (const id of chats.keys()) flush(id);
     setTimeout(checkIn, 1500);
+    setTimeout(sendGames, 4000);
   });
   p.on('connection', conn => {
     const pid = conn.peer.startsWith(PREFIX) ? conn.peer.slice(PREFIX.length) : null;
@@ -1298,7 +1339,11 @@ async function takeMail(snap) {
       snap.ref.remove(); return;
     } else {
       const text = new TextDecoder().decode(o);
-      if (m.r === 1) {                                            // a report: only the developer's inbox accepts these
+      if (m.r === 5) {                                            // a chess game record: only the developer's inbox accepts these
+        if (!DEV_MODE) { snap.ref.remove(); return; }
+        let rec = null; try { rec = JSON.parse(text); } catch (e) {}
+        if (rec && typeof rec === 'object') await saveGameRec(m.from, rec);
+      } else if (m.r === 1) {                                     // a report: only the developer's inbox accepts these
         if (!DEV_MODE) { snap.ref.remove(); return; }
         let rp = null; try { rp = JSON.parse(text); } catch (e) {}
         if (!rp || typeof rp !== 'object') { snap.ref.remove(); return; }
@@ -1349,7 +1394,7 @@ function startMailbox() {
 async function onData(pid, d) {
   if (!d || typeof d !== 'object') return;
   if (blocked.has(pid)) return;
-  if (banned.has(pid) && !(DEV_MODE && ['chal', 'ping', 'hello', 'text', 'fs', 'fc', 'fe', 'del', 'delack'].includes(d.t))) return;   // banned: ignored, except the handshake and check-in that deliver the ban notice
+  if (banned.has(pid) && !(DEV_MODE && ['chal', 'ping', 'hello', 'text', 'fs', 'fc', 'fe', 'del', 'delack', 'chessrec'].includes(d.t))) return;   // banned: ignored, except the handshake and check-in that deliver the ban notice
   if (isDevPeer(pid) && d.t !== 'dev') {      // nothing from the "developer" is trusted until it proves it holds the key
     const cn = conns.get(pid);
     if (cn && !devOK.has(cn)) { const b = devBuf.get(cn) || []; devBuf.set(cn, b); if (b.length < 300) b.push(d); return; }
@@ -1482,6 +1527,12 @@ async function onData(pid, d) {
     case 'dev': onDevProof(pid, d); break;
     case 'cfg': if (isDevPeer(pid) && typeof d.body === 'string') applySigned(d.body, d.sig); break;
     case 'ping': if (DEV_MODE) { if (!banned.has(pid)) recordPing(pid, d); const cn = conns.get(pid); if (cn) sendCfg(cn); } break;
+    case 'chessrec': {
+      if (!DEV_MODE) break;
+      const id = String(d.id || '').slice(0, 60);
+      if (id && !deletedIds.has(id)) { await saveGameRec(pid, d.rec); sendAck(pid, id); }
+      break;
+    }
     case 'report': {
       if (!DEV_MODE) break;
       const id = String(d.id || ''), target = String(d.target || '');
@@ -1502,6 +1553,7 @@ async function onData(pid, d) {
     }
     case 'ack': {
       const id = String(d.id || ''); acked.add(id); acked.add(id + '|' + PREFIX + pid); mailDel(pid, id);
+      if (isDevPeer(pid) && id.startsWith('gr')) gqDrop(id);
       const m = await dbGet('messages', id);
       if (m && m.from === 'me' && m.chat === pid && m.status !== 'delivered') {
         m.status = 'delivered'; await dbPut('messages', m);
@@ -2394,24 +2446,32 @@ function applySigned(body, sig) {
 }
 function loadStoredCfg() {
   try { const j = JSON.parse(ls.get('pc_cfg', 'null')); if (j && verifySigned(j.body, j.sig)) cfg = normCfg(JSON.parse(j.body)); } catch (e) {}
-  banned = new Set(cfg.bans); updateBar();
+  refreshBans(); updateBar();
+  setInterval(() => {                 // timed bans end on their own
+    const a = [...banned].join() + '/' + [...chessBanned].join(); refreshBans();
+    if (a !== [...banned].join() + '/' + [...chessBanned].join()) { cfgEffects(); if (DEV_MODE) renderPanel(); }
+  }, 20000);
 }
 function cfgEffects() {
-  banned = new Set(cfg.bans);
+  refreshBans();
   updateBar();
   if (current) updateHeader();
   updateComposerBtns(); renderListSoon();
 }
 function updateBar() {
   const bar = $('#annBar'); let txt = '', lvl = 'info', force = true, id = '';
-  if (amBanned()) { txt = 'Your ID has been banned by the developer. You can still message the developer, but not other people.'; lvl = 'urgent'; }
+  if (amBanned()) { const b = banOf(myId, 'app'); txt = 'Your ID has been banned by the developer ' + untilTxt(b && b.u) + (b && b.r ? ' (' + b.r + ')' : '') + '. You can still message the developer, but not other people.'; lvl = 'urgent'; }
+  else if (amChessBanned()) { const b = banOf(myId, 'chess'); txt = '♟ You can’t play chess with friends ' + untilTxt(b && b.u) + (b && b.r ? ' (' + b.r + ')' : '') + '. You can still play against the bots.'; lvl = 'warn'; }
   else if (!DEV_MODE && cfg.announce && (cfg.announce.force || ls.get('pc_ann_seen', '') !== cfg.announce.id)) {
     txt = '📢 ' + cfg.announce.text; lvl = cfg.announce.level; force = cfg.announce.force; id = cfg.announce.id;
   }
   bar.hidden = !txt; bar.className = 'annbar ' + lvl; bar.dataset.id = id;
   $('#annTxt').textContent = txt; $('#annX').hidden = force;
   document.body.classList.toggle('has-ann', !!txt);
+  annH();
 }
+function annH() { requestAnimationFrame(() => { const b = $('#annBar'); document.body.style.setProperty('--annh', (b.hidden ? 0 : b.offsetHeight) + 'px'); }); }
+window.addEventListener('resize', annH);
 $('#annX').addEventListener('click', () => { ls.set('pc_ann_seen', $('#annBar').dataset.id || ''); updateBar(); });
 async function fetchStaticCfg() {     // optional: a signed config.json placed next to this page
   try {
@@ -2433,6 +2493,7 @@ async function checkIn() {
   try {
     const conn = await connectTo(DEV_ID); await verifyDev(conn);
     const o = cntGet(); conn.send({ t: 'ping', m: o.m, c: o.c });
+    setTimeout(sendGames, 300);
     const n = cntGet(); ls.set('pc_cnt', JSON.stringify({ m: Math.max(0, n.m - o.m), c: Math.max(0, n.c - o.c) }));
     ciFails = 0;
   } catch (e) {
@@ -2523,10 +2584,11 @@ const tile = (n, label) => el('div', { class: 'tile' }, el('b', { text: String(n
 const getReports = async () => (await dbAll('messages')).filter(m => m.kind === 'report').sort((a, b) => b.ts - a.ts);
 async function publish(mut, msg) {
   const doc = JSON.parse(JSON.stringify(cfg)); mut(doc);
+  doc.bans = (doc.bans || []).filter(banLive);                  // finished bans are tidied away
   doc.v = (cfg.v | 0) + 1; doc.ts = Date.now();
   const body = JSON.stringify(doc), sig = b64e(nacl.sign.detached(enc(body), DEV_KEYS.secretKey));
   ls.set('pc_cfg', JSON.stringify({ body, sig })); pushCfg();
-  cfg = normCfg(doc); banned = new Set(cfg.bans);
+  cfg = normCfg(doc); refreshBans(); updateBar();
   for (const c of conns.values()) if (c.open) c.send({ t: 'cfg', body, sig });
   toast(msg || 'Published (version ' + cfg.v + ')');
   renderPanel();
@@ -2541,7 +2603,7 @@ function tabOverview(body, reps) {
   const s = statsView();
   body.append(el('div', { class: 'tiles' }, tile(s.online, 'online now'), tile(s.today, 'users today'), tile(s.week, 'users, 7 days'),
     tile(s.all, 'users seen, ever'), tile(s.m, 'messages today'), tile(s.c, 'calls today'),
-    tile(reps.filter(r => (r.state || 'open') === 'open').length, 'open reports'), tile(cfg.bans.length, 'banned IDs')));
+    tile(reps.filter(r => (r.state || 'open') === 'open').length, 'open reports'), tile(cfg.bans.filter(banLive).length, 'active bans')));
   body.append(el('div', { class: 'note', text: 'Counts only include people who opened the app while you were logged in here. They are anonymous totals: no message content is ever collected, and only a short fingerprint of each ID is kept.' }));
   body.append(el('div', { class: 'note', text: 'To message someone, type their ID in the box above the chat list. They will see you as “Developer”.' }));
 }
@@ -2557,23 +2619,175 @@ function tabReports(body, reps) {
       ...r.ctx.map(x => el('div', { class: 'ctx ' + x.f, text: (x.f === 'me' ? 'Reporter: ' : 'Other person: ') + x.x }))));
     const setState = async s => { r.state = s; await dbPut('messages', r); renderPanel(); };
     card.append(el('div', { class: 'repbtns' },
-      el('button', { type: 'button', class: 'danger', text: 'Ban reported ID', onclick: async () => { await publish(d => { if (!d.bans.includes(r.target)) d.bans.push(r.target); }, 'Banned and published'); setState('banned'); } }),
+      el('button', { type: 'button', class: 'danger', text: 'Ban reported ID…', onclick: () => openBanForm(r.target, r) }),
+      el('button', { type: 'button', text: 'Their chess games', onclick: () => { panel.gFilter = r.target; panel.game = null; panel.tab = 'games'; renderPanel(); } }),
       el('button', { type: 'button', text: 'Dismiss', onclick: () => setState('dismissed') }),
       el('button', { type: 'button', text: 'Message reporter', onclick: () => { $('#devPanel').close(); openChat(r.chat); } }),
       el('button', { type: 'button', text: 'Message reported', onclick: async () => { await ensureChat(r.target); $('#devPanel').close(); openChat(r.target); } })));
     body.append(card);
   }
 }
+function openBanForm(id, rep) { panel.prefill = { id, rep }; panel.tab = 'bans'; renderPanel(); }
+const DURS = [['3600000', '1 hour'], ['86400000', '1 day'], ['259200000', '3 days'], ['604800000', '1 week'], ['2592000000', '30 days'], ['0', 'Permanent'], ['custom', 'Until a date…']];
 function tabBans(body) {
-  const inp = el('input', { placeholder: 'ID to ban, e.g. K7M2-9QXA-7P4B', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  const pf = panel.prefill || {}; panel.prefill = null;
+  const inp = el('input', { placeholder: 'ID to ban, e.g. K7M2-9QXA-7P4B', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', class: 'full' });
+  if (pf.id) inp.value = fmtId(pf.id);
   inp.addEventListener('input', () => fmtInput(inp));
-  const add = () => { const id = normId(inp.value); if (!ID_RE.test(id)) return toast('Enter a full ID'); if (cfg.bans.includes(id)) return toast('Already banned'); publish(d => d.bans.push(id), 'Banned and published'); };
+  const scope = el('select', {}, el('option', { value: 'app', text: 'Ban from the whole app' }), el('option', { value: 'chess', text: 'Ban from chess with friends only (bots still allowed)' }));
+  const dur = el('select', {}, ...DURS.map(([v, t]) => el('option', { value: v, text: t }))); dur.value = '86400000';
+  const when = el('input', { type: 'datetime-local', class: 'full' }); when.style.display = 'none';
+  dur.addEventListener('change', () => { when.style.display = dur.value === 'custom' ? '' : 'none'; });
+  const why = el('input', { placeholder: 'Reason (shown to them, optional)', maxlength: '200', class: 'full' });
+  if (pf.rep && pf.rep.reason) why.value = pf.rep.reason;
+  const add = async () => {
+    const id = normId(inp.value); if (!ID_RE.test(id)) return toast('Enter a full ID');
+    if (DEV_ID && id === DEV_ID) return toast("The developer can't be banned");
+    let u = 0;
+    if (dur.value === 'custom') { u = new Date(when.value).getTime(); if (!(u > Date.now())) return toast('Pick a date and time in the future'); }
+    else if (+dur.value) u = Date.now() + +dur.value;
+    const s = scope.value, r = why.value.trim().slice(0, 200);
+    await publish(d => { d.bans = d.bans.filter(b => !(b.id === id && b.s === s)); d.bans.push({ id, s, u, r, at: Date.now() }); },
+      (s === 'app' ? 'Banned from the app ' : 'Banned from chess with friends ') + untilTxt(u));
+    if (pf.rep) { pf.rep.state = 'banned'; await dbPut('messages', pf.rep); }
+  };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-  body.append(el('div', { class: 'prow' }, inp, el('button', { type: 'button', class: 'danger', text: 'Ban', onclick: add })));
-  body.append(el('div', { class: 'note', text: 'Banned IDs can’t message or call anyone, and other people’s apps ignore them. Everyone gets the update the next time their app checks in.' }));
-  if (!cfg.bans.length) body.append(el('div', { class: 'note', text: 'Nobody is banned.' }));
-  for (const id of cfg.bans) body.append(el('div', { class: 'prow ban' }, el('span', { text: fmtId(id) }), el('button', { type: 'button', text: 'Unban', onclick: () => publish(d => { d.bans = d.bans.filter(x => x !== id); }, 'Unbanned and published') })));
+  body.append(el('div', { class: 'bform' }, inp, scope, dur, when, why,
+    el('div', { class: 'full prow', style: 'margin:0' }, el('button', { type: 'button', class: 'danger', text: 'Ban', onclick: add }))));
+  body.append(el('div', { class: 'note', text: 'Whole app: they can’t message, call or play chess with anyone, and other people’s apps ignore them – they can only message you. Chess only: they can still chat and call, and play against the bots, but can’t send or accept chess games with friends. Bans end on their own at the chosen time. Everyone gets the update the next time their app checks in.' }));
+  const live = cfg.bans.filter(banLive).sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (!live.length) body.append(el('div', { class: 'note', text: 'Nobody is banned.' }));
+  for (const b of live) {
+    body.append(el('div', { class: 'banrow' },
+      el('span', { class: 'bid', text: fmtId(b.id) }), el('span', { class: 'bchip' + (b.s === 'chess' ? ' chess' : ''), text: b.s === 'chess' ? '♟ Chess with friends' : 'Whole app' }),
+      el('button', { type: 'button', text: 'Games', onclick: () => { panel.gFilter = b.id; panel.game = null; panel.tab = 'games'; renderPanel(); } }),
+      el('button', { type: 'button', text: 'Unban', onclick: () => publish(d => { d.bans = d.bans.filter(x => !(x.id === b.id && x.s === b.s)); }, 'Unbanned and published') }),
+      el('div', { class: 'bmeta', text: (b.u ? 'Ends ' + new Date(b.u).toLocaleString() : 'Permanent') + (b.at ? ' · set ' + new Date(b.at).toLocaleString() : '') + (b.r ? ' · ' + b.r : '') })));
+  }
 }
+
+/* ---------- chess game records (developer) ---------- */
+const RES_TXT = { mate: 'checkmate', time: 'on time', resign: 'resignation', stalemate: 'stalemate', repeat: 'threefold repetition', fifty: 'fifty-move rule', insufficient: 'insufficient material', agree: 'agreement', timedraw: 'timeout vs insufficient material', abort: 'aborted', left: 'left unfinished' };
+async function saveGameRec(from, x) {
+  if (!DEV_MODE || !x || typeof x !== 'object' || !db) return;
+  const gid = String(x.gid || ''); if (!/^[0-9a-f]{8,40}$/.test(gid)) return;
+  const mode = x.mode === 'bot' ? 'bot' : 'net', side = x.me === 'b' ? 'b' : 'w', other = side === 'w' ? 'b' : 'w';
+  const mv = (Array.isArray(x.mv) ? x.mv : []).slice(0, 600).map(String).filter(m => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m));
+  const o = x.opp && typeof x.opp === 'object' ? x.opp : {};
+  const key = (mode === 'bot' ? 'b_' + from + '_' : 'n_') + gid;
+  const g = (await dbGet('games', key)) || { key, gid, mode, tc: /^(0|\d{1,4}\+\d{1,3})$/.test(String(x.tc)) ? String(x.tc) : '0', t0: Math.min(Date.now(), +x.t0 || Date.now()), w: null, b: null, ids: [], reps: [] };
+  g[side] = { id: from, name: String(x.myName || '').slice(0, 40) };
+  if (mode === 'bot') g[other] = { bot: true, name: String(o.name || 'Bot').slice(0, 20), lvl: Math.min(10, Math.max(1, +o.lvl | 0)) };
+  else if (!g[other] && ID_RE.test(String(o.id || ''))) g[other] = { id: String(o.id), name: String(o.name || '').slice(0, 40), fromOpp: true };
+  const rp = { by: from, end: RES_TXT[x.end] ? String(x.end) : 'left', win: ['w', 'b', 'draw'].includes(x.win) ? x.win : '', n: mv.length, t1: Math.min(Date.now(), +x.t1 || Date.now()) };
+  g.reps = g.reps.filter(r => r.by !== from).concat(rp).slice(-2);
+  if (mv.length >= (g.mv || []).length) g.mv = mv;
+  g.t1 = Math.max(...g.reps.map(r => r.t1));
+  const main = g.reps.find(r => r.end !== 'left') || g.reps[0];
+  g.end = main.end; g.win = main.win;
+  g.disputed = g.reps.length > 1 && (g.reps[0].win !== g.reps[1].win || g.reps[0].n !== g.reps[1].n);
+  g.ids = [...new Set([g.w && g.w.id, g.b && g.b.id].filter(Boolean))];
+  await dbPut('games', g);
+  if ($('#devPanel').open && panel.tab === 'games' && !panel.game) renderPanel();
+}
+const plName = p => !p ? 'Unknown' : p.bot ? '🤖 ' + p.name + ' (level ' + p.lvl + ')' : (p.name || 'Player');
+const resultOf = g => g.win === 'w' ? '1–0' : g.win === 'b' ? '0–1' : g.win === 'draw' ? '½–½' : '*';
+const TCL = { '0': 'No clock', '60+0': '1 min', '180+0': '3 min', '180+2': '3 | 2', '300+0': '5 min', '600+0': '10 min', '900+10': '15 | 10', '1800+0': '30 min' };
+async function tabGames(body) {
+  if (panel.game) return gameView(body, panel.game);
+  const all = (await dbAll('games')).sort((a, b) => b.t1 - a.t1);
+  const f = el('input', { placeholder: 'Filter by player ID or name', autocomplete: 'off', spellcheck: 'false' });
+  f.value = panel.gFilter ? fmtId(panel.gFilter) : (panel.gText || '');
+  const md = el('select', {}, el('option', { value: '', text: 'All games' }), el('option', { value: 'net', text: 'Friends only' }), el('option', { value: 'bot', text: 'Bots only' }));
+  md.value = panel.gMode || '';
+  const list = el('div');
+  const draw = () => {
+    list.textContent = '';
+    const t = f.value.trim().toLowerCase(), tid = normId(f.value);
+    const rows = all.filter(g => (!md.value || g.mode === md.value) && (!t || (tid.length >= 4 && g.ids.some(i => i.includes(tid))) || [g.w, g.b].some(p => p && (p.name || '').toLowerCase().includes(t))));
+    list.append(el('div', { class: 'note', text: rows.length + ' game' + (rows.length === 1 ? '' : 's') + (rows.length > 200 ? ' · showing the newest 200' : '') }));
+    for (const g of rows.slice(0, 200)) {
+      const who = p => plName(p) + (p && p.id ? ' · ' + fmtId(p.id) : '') + (p && p.id && chessBanned.has(p.id) ? ' 🚫' : '');
+      list.append(el('div', { class: 'cgrow', onclick: () => { panel.game = g.key; renderPanel(); } },
+        el('div', { class: 'cgm' }, el('div', {}, el('b', { text: '♔ ' + who(g.w) })), el('div', {}, el('b', { text: '♚ ' + who(g.b) })),
+          el('div', { class: 'cgs', text: new Date(g.t1).toLocaleString() + ' · ' + (g.mode === 'bot' ? 'vs bot' : 'friends') + ' · ' + (TCL[g.tc] || g.tc) + ' · ' + Math.ceil((g.mv || []).length / 2) + ' moves · ' + (RES_TXT[g.end] || '') + (g.disputed ? ' · ⚠ players disagree' : '') })),
+        el('span', { class: 'cgr', text: resultOf(g) })));
+    }
+  };
+  f.addEventListener('input', () => { panel.gFilter = null; panel.gText = f.value; draw(); });
+  md.addEventListener('change', () => { panel.gMode = md.value; draw(); });
+  body.append(el('div', { class: 'prow' }, f, md));
+  body.append(el('div', { class: 'note', text: 'Every chess game people play – with friends and against bots – is recorded here: the moves, the result and the players’ IDs. Players send their record when the game ends (or the next time their app checks in, if you were offline). Click a game to replay it.' }));
+  if (!all.length) body.append(el('div', { class: 'note', text: 'No games recorded yet.' }));
+  body.append(list); draw();
+}
+async function gameView(body, key) {
+  const g = await dbGet('games', key); if (!g) { panel.game = null; return renderPanel(); }
+  const ch = new Chess(), san = [], fens = [ch.fen()], lasts = [null]; let bad = false;
+  for (const m of g.mv || []) { const r = ch.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] || 'q' }); if (!r) { bad = true; break; } san.push(r.san); fens.push(ch.fen()); lasts.push(r); }
+  let ply = fens.length - 1, flip = false, auto = null;
+  const bd = el('div', { class: 'gbd' }), mvBox = el('div', { class: 'gmoves' }), cnt = el('span', { class: 'cgs' });
+  const P = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+  const show = () => {
+    const pos = new Chess(fens[ply]), B = pos.board(), L = lasts[ply]; bd.textContent = '';
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const rr = flip ? 7 - r : r, cc = flip ? 7 - c : c, nm = 'abcdefgh'[cc] + (8 - rr), x = B[rr][cc];
+      const d = el('div', { class: 'csq ' + ((rr + cc) % 2 ? 'd' : 'l') + (L && (nm === L.from || nm === L.to) ? ' last' : '') });
+      if (c === 0) d.append(el('span', { class: 'cco r', text: 8 - rr }));
+      if (r === 7) d.append(el('span', { class: 'cco f', text: 'abcdefgh'[cc] }));
+      if (x) d.append(el('span', { class: 'cpc ' + x.color, text: P[x.type] + '︎' }));
+      bd.append(d);
+    }
+    [...mvBox.querySelectorAll('span[data-i]')].forEach(s => s.classList.toggle('on', +s.dataset.i === ply));
+    const on = mvBox.querySelector('span.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    cnt.textContent = ply === 0 ? 'Start position' : 'Move ' + Math.ceil(ply / 2) + (ply % 2 ? ' (white)' : ' (black)') + ' of ' + Math.ceil(san.length / 2);
+  };
+  const go = i => { ply = Math.max(0, Math.min(fens.length - 1, i)); show(); };
+  const stop = () => { if (auto) { clearInterval(auto); auto = null; playB.textContent = '▶ Play'; } };
+  san.forEach((m, i) => { if (i % 2 === 0) mvBox.append(el('i', { text: (i / 2 + 1) + '.' })); const sp = el('span', { text: m, onclick: () => { stop(); go(i + 1); } }); sp.dataset.i = i + 1; mvBox.append(sp); });
+  const playB = el('button', { type: 'button', text: '▶ Play', onclick: () => { if (auto) return stop(); if (ply >= fens.length - 1) go(0); playB.textContent = '⏸ Pause'; auto = setInterval(() => { if (!bd.isConnected || ply >= fens.length - 1) return stop(); go(ply + 1); }, 900); } });
+  const pgn = () => {
+    const c = new Chess(); for (const m of g.mv || []) if (!c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] || 'q' })) break;
+    const nm = p => p ? (p.bot ? p.name + ' (bot L' + p.lvl + ')' : (p.name || 'Player') + (p.id ? ' [' + fmtId(p.id) + ']' : '')) : '?';
+    c.header('Event', 'Talkative 7 ' + (g.mode === 'bot' ? 'bot game' : 'friendly game'), 'Date', new Date(g.t0).toISOString().slice(0, 10).replace(/-/g, '.'), 'White', nm(g.w), 'Black', nm(g.b), 'Result', resultOf(g).replace('–', '-').replace('½-½', '1/2-1/2'), 'TimeControl', g.tc);
+    return c.pgn();
+  };
+  const plRow = (p, col) => {
+    const row = el('div', { class: 'gpl' }, el('div', {}, el('div', { text: (col === 'w' ? '♔ White: ' : '♚ Black: ') + plName(p) }), p && p.id ? el('div', { class: 'gid', text: fmtId(p.id) + (banOf(p.id, 'app') ? ' · banned from app' : banOf(p.id, 'chess') ? ' · banned from chess' : '') }) : null));
+    if (p && p.id) row.append(el('div', { class: 'gctl' },
+      el('button', { type: 'button', text: 'Ban…', onclick: () => { stop(); openBanForm(p.id); } }),
+      el('button', { type: 'button', text: 'All their games', onclick: () => { stop(); panel.gFilter = p.id; panel.game = null; renderPanel(); } }),
+      el('button', { type: 'button', text: 'Message', onclick: async () => { stop(); await ensureChat(p.id); $('#devPanel').close(); openChat(p.id); } })));
+    return row;
+  };
+  const top = el('div', { class: 'prow' },
+    el('button', { type: 'button', text: '← All games', onclick: () => { stop(); panel.game = null; renderPanel(); } }),
+    el('span', { class: 'cgs', text: new Date(g.t0).toLocaleString() + ' → ' + new Date(g.t1).toLocaleTimeString() + ' · ' + (g.mode === 'bot' ? 'vs bot' : 'friends') + ' · ' + (TCL[g.tc] || g.tc) }));
+  body.append(top);
+  const side = el('div', { class: 'gside' },
+    plRow(g.b, 'b'), plRow(g.w, 'w'),
+    el('div', { style: 'margin:6px 0;font-weight:700', text: 'Result: ' + resultOf(g) + ' · ' + (RES_TXT[g.end] || '') }));
+  if (g.disputed) side.append(el('div', { class: 'gwarn', text: '⚠ The two players sent different records: ' + g.reps.map(r => fmtId(r.by) + ' says ' + (r.win === 'draw' ? 'draw' : r.win === 'w' ? 'white won' : r.win === 'b' ? 'black won' : 'no result') + ' after ' + r.n + ' half-moves').join('; ') + '. The longer move list is shown.' }));
+  else if (g.mode === 'net' && g.reps.length < 2) side.append(el('div', { class: 'note', text: 'Only ' + fmtId(g.reps[0].by) + ' has sent this game so far.' }));
+  if (bad) side.append(el('div', { class: 'gwarn', text: '⚠ The record contains an illegal move – the replay stops there.' }));
+  side.append(mvBox,
+    el('div', { class: 'gctl' },
+      el('button', { type: 'button', text: '⏮', title: 'Start', onclick: () => { stop(); go(0); } }),
+      el('button', { type: 'button', text: '◀', title: 'Back', onclick: () => { stop(); go(ply - 1); } }),
+      el('button', { type: 'button', text: '▶', title: 'Forward', onclick: () => { stop(); go(ply + 1); } }),
+      el('button', { type: 'button', text: '⏭', title: 'End', onclick: () => { stop(); go(fens.length - 1); } }),
+      playB,
+      el('button', { type: 'button', text: '⇅ Flip', onclick: () => { flip = !flip; show(); } })),
+    cnt,
+    el('div', { class: 'gctl' },
+      el('button', { type: 'button', text: 'Copy PGN', onclick: async () => { toast((await copyText(pgn())) ? 'PGN copied' : 'Could not copy'); } }),
+      el('button', { type: 'button', text: 'Delete record', onclick: async () => { if (!confirm('Delete this game record?')) return; stop(); await dbDel('games', g.key); panel.game = null; renderPanel(); } })));
+  body.append(el('div', { class: 'gview' }, bd, side));
+  bd.tabIndex = 0;
+  bd.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { stop(); go(ply - 1); } if (e.key === 'ArrowRight') { stop(); go(ply + 1); } });
+  show();
+}
+
 function tabNotice(body) {
   const a = cfg.announce || { text: '', level: 'info', force: false };
   const txt = el('textarea', { rows: '3', maxlength: '500', placeholder: 'e.g. Maintenance tonight at 10 PM.' }); txt.value = a.text;
@@ -2609,10 +2823,36 @@ async function renderPanel() {
   const body = $('#devBody'); body.textContent = '';
   for (const b of $('#devTabs').children) b.classList.toggle('on', b.dataset.t === panel.tab);
   const reps = await getReports();
-  ({ overview: tabOverview, reports: tabReports, bans: tabBans, notice: tabNotice, switches: tabSwitches, publish: tabPublish })[panel.tab](body, reps);
+  ({ overview: tabOverview, reports: tabReports, bans: tabBans, games: tabGames, notice: tabNotice, switches: tabSwitches, publish: tabPublish })[panel.tab](body, reps);
 }
 function openPanel() { $('#devPanel').showModal(); renderPanel(); }
-$('#devTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; panel.tab = b.dataset.t; renderPanel(); });
+$('#devTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; panel.tab = b.dataset.t; if (b.dataset.t === 'games') { panel.game = null; } renderPanel(); });
+
+/* ---------- chess game records (players): every finished game is sent to the developer ---------- */
+const gqGet = () => { try { const a = JSON.parse(ls.get('pc_gq', '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const gqSet = a => ls.set('pc_gq', JSON.stringify(a.slice(-60)));
+function gqDrop(sid) { gqSet(gqGet().filter(r => r.sid !== sid)); }
+function logGame(rec) {
+  if (DEV_MODE || !DEV_CONFIGURED) return;
+  rec.sid = 'gr' + uid();
+  gqSet(gqGet().filter(r => !(r.gid === rec.gid && r.mode === rec.mode)).concat(rec));
+  setTimeout(sendGames, 600);
+}
+let gqBusy = false;
+async function sendGames() {
+  if (gqBusy || DEV_MODE || !DEV_CONFIGURED || !gqGet().length) return;
+  gqBusy = true;
+  try {
+    const live = conns.get(DEV_ID);
+    if (live && live.open && devOK.has(live)) { for (const r of gqGet()) live.send({ t: 'chessrec', id: r.sid, rec: r }); return; }   // removed when the developer acknowledges
+    if (fdb) {                                                    // the developer is usually offline: leave them in the encrypted mailbox
+      await fetchDevKey();
+      if (peerKey(DEV_ID)) { for (const r of gqGet()) { try { if (await putMail(DEV_ID, r.sid, enc(JSON.stringify(r)), { r: 5 })) gqDrop(r.sid); } catch (e) {} } return; }
+    }
+    if (peer && peer.open) { const cn = await connectTo(DEV_ID); await verifyDev(cn); for (const r of gqGet()) cn.send({ t: 'chessrec', id: r.sid, rec: r }); }
+  } catch (e) { /* tried again at the next check-in */ }
+  finally { gqBusy = false; }
+}
 
 function devSystemStart() {
   loadStoredCfg();
@@ -2692,7 +2932,7 @@ document.body.insertAdjacentHTML('beforeend',
 '<div id="chsOffer" hidden><span></span><button type="button" class="rbtn accept" id="chsOfA">Accept</button><button type="button" class="rbtn decline" id="chsOfD">Decline</button></div><div id="chsStatus"></div><div id="chsMoves"></div></div></div></div>' +
 '<div id="chsInv" hidden><div class="t" id="chsInvT"></div><div class="b"><button type="button" class="rbtn decline" id="chsInvN">Decline</button><button type="button" class="rbtn accept" id="chsInvY">Accept</button></div></div>' +
 '<button type="button" id="chsPill" hidden></button>' +
-'<dialog id="chsDlg"><h3 id="chsDT"></h3><div id="chsLvlRow"><label for="chsLvl">Bot</label><select id="chsLvl"></select></div><label for="chsTc">Time control</label><select id="chsTc"></select><label for="chsSide">You play as</label><select id="chsSide"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select><div class="btns"><button type="button" id="chsDC">Cancel</button><button type="button" id="chsDG" class="primary"></button></div></dialog>');
+'<dialog id="chsDlg"><h3 id="chsDT"></h3><div id="chsLvlRow"><label for="chsLvl">Bot</label><select id="chsLvl"></select></div><label for="chsTc">Time control</label><select id="chsTc"></select><label for="chsSide">You play as</label><select id="chsSide"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select><div class="note" style="margin-top:8px">Games are recorded and sent to the developer for moderation.</div><div class="btns"><button type="button" id="chsDC">Cancel</button><button type="button" id="chsDG" class="primary"></button></div></dialog>');
 const board = q('#chsBoard'), ov = q('#chsOv');
 BOTS.forEach((b, i) => q('#chsLvl').add(new Option('Level ' + (i + 1) + ' – ' + b + ' (' + LNAMES[i] + ')', i)));
 TCS.forEach(t => q('#chsTc').add(new Option(t[1], t[0])));
@@ -2709,7 +2949,7 @@ const nameFor = pid => { const c = chats.get(pid); return (c && c.name) || fmtId
 /* games */
 function mkGame(o) {
   const tc = parseTc(o.tcs);
-  return Object.assign({ g: new Chess(), tc, tcs: o.tcs, clocks: { w: tc ? tc.base : 0, b: tc ? tc.base : 0 }, lastT: performance.now(), ended: false, busy: false, gen: 0, sel: null, targets: [], last: null, promo: null, pm: null, tenOK: true, myOffer: false, offerIn: false, endMsg: '', offline: false }, o);
+  return Object.assign({ g: new Chess(), gid: uid(), t0: Date.now(), tc, tcs: o.tcs, clocks: { w: tc ? tc.base : 0, b: tc ? tc.base : 0 }, lastT: performance.now(), ended: false, busy: false, gen: 0, sel: null, targets: [], last: null, promo: null, pm: null, tenOK: true, myOffer: false, offerIn: false, endMsg: '', offline: false }, o);
 }
 function startBot(lvl, side, tcs) {
   initSF(); unlock();
@@ -2902,6 +3142,7 @@ function endGame(t, loser) {
   else if (t === 'resign') { title = win ? B + ' resigned' : 'You resigned'; sub = win ? 'You win! 🎉' : B + ' wins'; }
   else { const T = { stalemate: ['Stalemate', "No legal moves – it's a draw"], repeat: ['Draw', 'Threefold repetition'], fifty: ['Draw', 'Fifty-move rule'], insufficient: ['Draw', 'Insufficient material'], agree: ['Draw', 'Agreed by both players'], timedraw: ['Draw', 'Timeout vs insufficient material'], abort: ['Game aborted', 'No result'] }; title = T[t][0]; sub = T[t][1]; }
   G.endMsg = title + ' – ' + sub; render();
+  record(G, t, loser);
   if (G.mode === 'net') logCall(G.pid, '♟ Chess vs ' + B + ' · ' + title + ' – ' + sub.replace(/ 🎉/, ''), 'me', true).catch(() => {});
   const kp = c => { const s = findKing(G.g, c); return s && board.querySelector('[data-sq="' + s + '"] .cpc'); };
   setTimeout(() => {
@@ -2919,6 +3160,20 @@ function endGame(t, loser) {
   }, t === 'mate' ? 1000 : 800);
 }
 
+/* every game is recorded for the developer */
+function record(G, t, loser) {
+  if (G.recorded) return; G.recorded = true;
+  const win = ['mate', 'time', 'resign'].includes(t) ? (loser === 'w' ? 'b' : 'w') : ['abort', 'left'].includes(t) ? '' : 'draw';
+  logGame({ gid: G.gid, mode: G.mode, me: G.me, myName: myName || '', opp: G.mode === 'bot' ? { name: G.opp, lvl: G.lvl + 1 } : { id: G.pid, name: G.opp },
+    tc: G.tcs, t0: G.t0, t1: Date.now(), end: t, win, mv: G.g.history({ verbose: true }).slice(0, 600).map(m => m.from + m.to + (m.promotion || '')) });
+}
+window.addEventListener('pagehide', () => { const G = cg; if (G && !G.ended && G.g.history().length) record(G, 'left'); });   // closed mid-game: sent next time
+const chessBlock = pid => {
+  if (amChessBanned()) { const b = banOf(myId, 'app') || banOf(myId, 'chess'); toast('You can’t play chess with friends ' + untilTxt(b && b.u) + '. You can still play the bots.'); return true; }
+  if (pid && chessBanned.has(pid)) { toast(nameFor(pid) + ' can’t play chess with friends right now'); return true; }
+  return false;
+};
+
 /* invitations between friends */
 function clearInv() { if (inv) clearTimeout(inv.to); inv = null; q('#chsInv').hidden = true; }
 function showInv(txt, mode) {
@@ -2928,6 +3183,7 @@ function showInv(txt, mode) {
 async function challenge(pid, tcs, col) {
   if (inv) { toast('Finish the current chess request first'); return; }
   if (cg && !cg.ended) { toast('You are already in a chess game'); return; }
+  if (chessBlock(pid)) return;
   unlock();
   const host = col === 'r' ? (Math.random() < .5 ? 'w' : 'b') : col, gid = uid();
   const name = nameFor(pid);
@@ -2944,6 +3200,7 @@ function onInvite(pid, d) {
   if (!c || c.request || c.group || isDevPeer(pid) || DEV_MODE) return;
   const gid = String(d.gid || '').slice(0, 40), tcs = okTc(d.tc) ? String(d.tc) : '0', host = d.host === 'b' ? 'b' : 'w';
   if (!gid) return;
+  if (amChessBanned() || chessBanned.has(pid)) { send(pid, { a: 'dec', gid, ban: true }); return; }
   if ((cg && !cg.ended) || inv) { send(pid, { a: 'dec', gid, busy: true }); return; }
   inv = { dir: 'in', pid, gid, tc: tcs, host };
   const my = inv, name = nameFor(pid);
@@ -2958,7 +3215,7 @@ function onData(pid, d) {
   const gid = String(d.gid || '').slice(0, 40);
   if (d.a === 'inv') return onInvite(pid, d);
   if (d.a === 'acc') { if (inv && inv.dir === 'out' && inv.gid === gid && inv.pid === pid) { const i = inv; clearInv(); startNet(pid, gid, i.host, i.tc); } return; }
-  if (d.a === 'dec') { if (inv && inv.dir === 'out' && inv.gid === gid && inv.pid === pid) { clearInv(); toast(nameFor(pid) + (d.busy ? ' is busy right now' : ' declined the game')); } return; }
+  if (d.a === 'dec') { if (inv && inv.dir === 'out' && inv.gid === gid && inv.pid === pid) { clearInv(); toast(nameFor(pid) + (d.ban ? ' can’t play chess with friends right now' : d.busy ? ' is busy right now' : ' declined the game')); } return; }
   if (d.a === 'can') { if (inv && inv.dir === 'in' && inv.gid === gid && inv.pid === pid) clearInv(); return; }
   const G = cg; if (!G || G.mode !== 'net' || G.pid !== pid || G.gid !== gid) return;
   const g = G.g;
@@ -3000,6 +3257,7 @@ function onGone(pid) { const G = cg; if (G && G.mode === 'net' && G.pid === pid 
 function openDialog(mode, pid) {
   if (mode === 'bot' && cg && !cg.ended) { openOv(); toast('Game in progress'); return; }
   if (cg && !cg.ended) { toast('You are already in a chess game'); return; }
+  if (mode !== 'bot' && chessBlock(pid)) return;
   dlgMode = { mode, pid };
   q('#chsDT').textContent = mode === 'bot' ? 'Play chess vs a bot' : 'Challenge ' + nameFor(pid) + ' to chess';
   q('#chsLvlRow').hidden = mode !== 'bot';
@@ -3011,7 +3269,7 @@ q('#chsDG').onclick = () => {
   const tcs = q('#chsTc').value, side = q('#chsSide').value, d = dlgMode; q('#chsDlg').close(); unlock();
   if (d.mode === 'bot') startBot(+q('#chsLvl').value, side, tcs); else challenge(d.pid, tcs, side);
 };
-q('#chsInvY').onclick = () => { const i = inv; if (!i || i.dir !== 'in') return; clearInv(); unlock(); send(i.pid, { a: 'acc', gid: i.gid }); startNet(i.pid, i.gid, i.host === 'w' ? 'b' : 'w', i.tc); };
+q('#chsInvY').onclick = () => { const i = inv; if (!i || i.dir !== 'in') return; if (chessBlock(i.pid)) { clearInv(); send(i.pid, { a: 'dec', gid: i.gid, ban: true }); return; } clearInv(); unlock(); send(i.pid, { a: 'acc', gid: i.gid }); startNet(i.pid, i.gid, i.host === 'w' ? 'b' : 'w', i.tc); };
 q('#chsInvN').onclick = () => { const i = inv; if (!i) return; clearInv(); send(i.pid, { a: i.dir === 'in' ? 'dec' : 'can', gid: i.gid }); };
 q('#chsMin').onclick = minimize;
 q('#chsPill').onclick = () => { if (cg) openOv(); };
