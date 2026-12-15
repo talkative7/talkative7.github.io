@@ -3530,7 +3530,7 @@ function acctView(v, data) {
       try { await fdb.ref('accounts/' + u.uid).remove(); } catch (e) {}
       await u.delete();
       ls.set('pc_acct_skip', '1'); acctUser = null; renderAcctBox(); toast('Email removed');
-      if (change) acctView('welcome'); else closeAcct();
+      if (change) { acctFirst = false; acctView('welcome'); } else closeAcct();
     });
     acctBody.append(ok, err, el('div', { style: 'text-align:center' }, link('Cancel', closeAcct)));
     return;
@@ -3615,10 +3615,8 @@ function renderAcctBox() {
         el('button', { type: 'button', text: 'Remove email', onclick: () => openAcct('remove', false, 'remove') }),
         el('button', { type: 'button', text: 'Log out', onclick: logOut })));
   } else {
-    box.append(el('div', { class: 'note', text: 'Not signed in. Bind your ID to Google or to an email so you can keep it if you change phone or browser.' }),
-      el('div', { class: 'row' },
-        el('button', { type: 'button', text: 'Bind with Google', onclick: bindGoogleFromSettings }),
-        el('button', { type: 'button', text: 'Bind with email', onclick: () => { openAcct('email', false, 'up'); } })));
+    box.append(el('div', { class: 'note', text: 'No email bound. Add an email so you can get your ID back if you change phone or browser.' }),
+      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Add email', onclick: () => openAcct('welcome') })));
   }
 }
 function acctStart() {
