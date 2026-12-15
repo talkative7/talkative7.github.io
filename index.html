@@ -3463,7 +3463,7 @@ document.body.insertAdjacentHTML('beforeend', '<dialog id="acctDlg"><div id="acc
 const acctDlg = $('#acctDlg'), acctBody = $('#acctBody');
 acctDlg.addEventListener('close', () => ls.set('pc_new', ''));
 let acctFirst = false;
-function openAcct(view, first) { acctFirst = !!first; if ($('#settings').open) $('#settings').close(); acctView(view); if (!acctDlg.open) acctDlg.showModal(); }
+function openAcct(view, first, data) { acctFirst = !!first; if ($('#settings').open) $('#settings').close(); acctView(view, data); if (!acctDlg.open) acctDlg.showModal(); }
 const closeAcct = () => { ls.set('pc_new', ''); if (acctDlg.open) acctDlg.close(); };
 
 function acctView(v, data) {
@@ -3512,6 +3512,27 @@ function acctView(v, data) {
       }),
       link('Back', () => acctView('welcome')));
     acctBody.append(row);
+    return;
+  }
+  if (v === 'remove') {
+    const isG = (acctUser.providerData || []).some(x => x.providerId === 'google.com'), change = data === 'change';
+    acctBody.append(el('h3', { text: change ? 'Change email' : 'Remove email' }),
+      el('div', { class: 'note', text: 'This unbinds ' + (acctUser.email || 'this account') + ' from your ID: the saved backup is deleted and the account is removed. Your chats and ID stay on this device. ' + (change ? 'Next you can bind a different email.' : 'You can bind an email again any time from Settings.') }));
+    const pwIn = isG ? null : field('Your account password', { type: 'password', autocomplete: 'current-password' });
+    const ok = el('button', { type: 'button', class: 'acbtn p', text: change ? 'Remove and continue' : 'Remove email' });
+    ok.onclick = busy(ok, async () => {
+      const u = auth.currentUser; if (!u) return;
+      if (isG) await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+      else {
+        if (!pwIn.value) { err.textContent = 'Enter your password.'; return; }
+        await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pwIn.value));
+      }
+      try { await fdb.ref('accounts/' + u.uid).remove(); } catch (e) {}
+      await u.delete();
+      ls.set('pc_acct_skip', '1'); acctUser = null; renderAcctBox(); toast('Email removed');
+      if (change) acctView('welcome'); else closeAcct();
+    });
+    acctBody.append(ok, err, el('div', { style: 'text-align:center' }, link('Cancel', closeAcct)));
     return;
   }
   if (v === 'set') {
@@ -3586,17 +3607,18 @@ function renderAcctBox() {
   box.append(el('label', { text: 'Account', style: 'margin-top:0' }));
   if (acctUser) {
     const hasG = (acctUser.providerData || []).some(x => x.providerId === 'google.com');
-    box.append(el('div', { text: 'Signed in as ' + (acctUser.email || acctUser.displayName || 'your account') }),
-      el('div', { class: 'note', text: 'Your ID is bound to this account and backed up, locked with your recovery password. Your email (or Google account) is kept by Firebase Authentication; your chats stay on this device.' + (hasG ? ' Google is bound ✓' : '') }),
+    box.append(el('div', { text: 'Signed in as ' + (acctUser.email || acctUser.displayName || 'your account') + (hasG ? ' (Google)' : '') }),
+      el('div', { class: 'note', text: 'Your ID is bound to this one email and backed up, locked with your recovery password. Only one email can be bound to an account. Your chats stay on this device.' }),
       el('div', { class: 'row' },
         el('button', { type: 'button', text: 'Back up my ID / change recovery password', onclick: () => openAcct('set') }),
-        hasG ? '' : el('button', { type: 'button', text: 'Bind with Google', onclick: linkGoogle }),
+        el('button', { type: 'button', text: 'Change email', onclick: () => openAcct('remove', false, 'change') }),
+        el('button', { type: 'button', text: 'Remove email', onclick: () => openAcct('remove', false, 'remove') }),
         el('button', { type: 'button', text: 'Log out', onclick: logOut })));
   } else {
     box.append(el('div', { class: 'note', text: 'Not signed in. Bind your ID to Google or to an email so you can keep it if you change phone or browser.' }),
       el('div', { class: 'row' },
         el('button', { type: 'button', text: 'Bind with Google', onclick: bindGoogleFromSettings }),
-        el('button', { type: 'button', text: 'Bind with email', onclick: () => { openAcct('email', 'up'); } })));
+        el('button', { type: 'button', text: 'Bind with email', onclick: () => { openAcct('email', false, 'up'); } })));
   }
 }
 function acctStart() {
