@@ -3518,14 +3518,17 @@ function acctView(v, data) {
     const isG = (acctUser.providerData || []).some(x => x.providerId === 'google.com'), change = data === 'change';
     acctBody.append(el('h3', { text: change ? 'Change email' : 'Remove email' }),
       el('div', { class: 'note', text: 'This unbinds ' + (acctUser.email || 'this account') + ' from your ID: the saved backup is deleted and the account is removed. Your chats and ID stay on this device. ' + (change ? 'Next you can bind a different email.' : 'You can bind an email again any time from Settings.') }));
-    const pwIn = isG ? null : field('Your account password', { type: 'password', autocomplete: 'current-password' });
+    const pwIn = isG ? null : field('Your account password (only needed if you signed in a while ago)', { type: 'password', autocomplete: 'current-password' });
     const ok = el('button', { type: 'button', class: 'acbtn p', text: change ? 'Remove and continue' : 'Remove email' });
     ok.onclick = busy(ok, async () => {
       const u = auth.currentUser; if (!u) return;
-      if (isG) await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
-      else {
-        if (!pwIn.value) { err.textContent = 'Enter your password.'; return; }
-        await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pwIn.value));
+      const fresh = Date.now() - Date.parse((await u.getIdTokenResult()).authTime) < 4 * 60 * 1000;   // signed in a moment ago: no re-check needed
+      if (!fresh) {
+        if (isG) await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+        else {
+          if (!pwIn.value) { err.textContent = 'Enter your password.'; return; }
+          await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pwIn.value));
+        }
       }
       try { await fdb.ref('accounts/' + u.uid).remove(); } catch (e) {}
       await u.delete();
