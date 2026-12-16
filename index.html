@@ -171,6 +171,9 @@ dialog .btns button.danger{margin-right:auto;color:var(--danger)}
 .rbtn.block{display:block;width:100%;margin-top:10px;background:transparent;border:1px solid var(--line);color:var(--danger)}
 .brand{display:flex;align-items:center;gap:9px;padding:10px 14px 2px;background:var(--hover);font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--accent)}
 .brand svg{width:32px;height:32px;flex:none}
+.brand #tClock{margin-left:auto;text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.15;color:var(--muted);font-weight:600}
+#tClock b{display:block;font-size:15px;letter-spacing:.04em;color:var(--accent)}#tClock span{font-size:10.5px;letter-spacing:.02em}
+.brand small.devtag{margin-left:8px}
 .brand small{font-weight:600;font-size:11px;color:var(--muted);letter-spacing:.02em;margin-left:auto}
 .empty .logo{width:104px;height:104px;display:block;margin:0 auto 6px}
 
@@ -400,6 +403,8 @@ dialog[open]::backdrop{background:rgba(0,0,0,.5)}
 #chsPill{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:44;background:#262421;color:#fff;border:0;border-radius:999px;padding:8px 16px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}
 #chsPill.turn{background:var(--accent);animation:chsPls2 1.4s ease infinite}
 @keyframes chsPls2{50%{box-shadow:0 0 0 7px rgba(0,168,132,.28)}}
+#acctDlg.gate{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;border-radius:0;overflow:auto;opacity:1;transform:none;transition:none;color-scheme:light;--bg:#ffffff;--panel:#ffffff;--text:#111b21;--muted:#667781;--line:#dfe5e7;--accent:#008069;background:#fff;color:var(--text)}
+#acctDlg.gate[open]{display:flex}#acctDlg.gate #acctBody{width:min(380px,100%);margin:auto}#acctDlg.gate::backdrop{background:#fff;transition:none}
 </style>
 <script>
 (function(){
@@ -438,10 +443,12 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',functio
 
 </head>
 <body>
+<div id="preGate" style="position:fixed;inset:0;background:#fff;z-index:2147483647"></div>
+<script>setTimeout(function(){var c=document.getElementById("preGate");if(c)c.remove()},10000)</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4be37e"/><stop offset=".55" stop-color="#00a884"/><stop offset="1" stop-color="#075e54"/></linearGradient></defs><symbol id="tkLogo" viewBox="0 0 64 64"><path d="M23 5H41a18 18 0 0 1 18 18V33a18 18 0 0 1-18 18H28L13 60l2.6-10.2A18 18 0 0 1 5 33V23A18 18 0 0 1 23 5z" fill="url(#tkg)"/><path d="M20.5 19.5H43.5L31.5 40.5" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="39.5" r="3.4" fill="#b9f6ca"/></symbol></svg>
 <div class="app" id="app">
   <aside class="side">
-    <div class="brand"><svg><use href="#tkLogo"/></svg><span>Talkative 7</span><small class="devtag" id="devTag" hidden>DEVELOPER MODE</small></div>
+    <div class="brand"><svg><use href="#tkLogo"/></svg><span>Talkative 7</span><small class="devtag" id="devTag" hidden>DEVELOPER MODE</small><div id="tClock" title="Server time"><b></b><span></span></div></div>
     <div class="side-head">
       <div id="meAvatar"></div>
       <div class="me-name" id="meName"></div>
@@ -732,6 +739,26 @@ if (MAIL_ON) {
     fdb = firebase.database();
   } catch (e) { console.warn('mailbox disabled', e); }
 }
+function tickClock() {
+  const c = document.getElementById('tClock'); if (!c) return;
+  const d = new Date(trustedNow()), p = n => String(n).padStart(2, '0');
+  c.firstChild.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  c.lastChild.textContent = p(d.getDate()) + ' ' + d.toLocaleString([], { month: 'short' }) + ' ' + d.getFullYear() + (tSynced && fdb ? ' ●' : '');
+  c.title = tSynced && fdb ? 'Synced with the server clock' : 'Using the last known server time';
+}
+setInterval(tickClock, 1000); document.addEventListener('DOMContentLoaded', tickClock);
+// trusted clock: the Firebase server's time, so changing the device clock can't shorten a ban or a cooldown
+let tOff = +ls.get('pc_toff', '0') || 0, tSynced = !fdb, tHigh = +ls.get('pc_thigh', '0') || 0;
+const trustedNow = () => { const t = Math.max(Date.now() + tOff, tHigh); tHigh = t; return t; };   // never runs backwards, even if the device clock is set back
+if (fdb) {
+  try {
+    fdb.ref('.info/serverTimeOffset').on('value', sn => {
+      const v = sn.val(); if (typeof v !== 'number') return;
+      tOff = v; tSynced = true; tHigh = Date.now() + v; ls.set('pc_toff', String(v));
+    });
+  } catch (e) {}
+}
+setInterval(() => { try { ls.set('pc_thigh', String(Math.floor(tHigh))); } catch (e) {} }, 30000);
 // my encryption keypair: created once, the secret half never leaves this device
 let MY_SK, MY_PK;
 if (DEV_MODE) {      // the developer's encryption key comes from the developer login, so it is always the same
@@ -849,7 +876,7 @@ let current = null;
 const DEFAULT_CFG = () => ({ v: 0, ts: 0, announce: null, flags: { calls: true, files: true, voice: true, maxFileMB: 1024 }, bans: [] });
 let cfg = DEFAULT_CFG(), banned = new Set(), chessBanned = new Set();
 // a ban: { id, s: 'app' (whole app) | 'chess' (chess with friends only; bots still allowed), u: ends at (ms, 0 = never), r: reason, at: when }
-const banLive = b => !b.u || b.u > Date.now();
+const banLive = b => !b.u || b.u > trustedNow() || !tSynced;   // a timed ban only ends once the server clock has confirmed it
 function refreshBans() {
   const live = cfg.bans.filter(banLive);
   banned = new Set(live.filter(b => b.s === 'app').map(b => b.id));
@@ -2626,10 +2653,10 @@ function tabBans(body) {
     const id = normId(inp.value); if (!ID_RE.test(id)) return toast('Enter a full ID');
     if (DEV_ID && id === DEV_ID) return toast("The developer can't be banned");
     let u = 0;
-    if (dur.value === 'custom') { u = new Date(when.value).getTime(); if (!(u > Date.now())) return toast('Pick a date and time in the future'); }
-    else if (+dur.value) u = Date.now() + +dur.value;
+    if (dur.value === 'custom') { u = new Date(when.value).getTime(); if (!(u > trustedNow())) return toast('Pick a date and time in the future'); }
+    else if (+dur.value) u = trustedNow() + +dur.value;
     const s = scope.value, r = why.value.trim().slice(0, 200);
-    await publish(d => { d.bans = d.bans.filter(b => !(b.id === id && b.s === s)); d.bans.push({ id, s, u, r, at: Date.now() }); },
+    await publish(d => { d.bans = d.bans.filter(b => !(b.id === id && b.s === s)); d.bans.push({ id, s, u, r, at: trustedNow() }); },
       (s === 'app' ? 'Banned from the app ' : 'Banned from chess with friends ') + untilTxt(u));
     if (pf.rep) { pf.rep.state = 'banned'; await dbPut('messages', pf.rep); }
   };
@@ -3435,21 +3462,49 @@ async function recKey(pw, salt) {
   const k = await crypto.subtle.importKey('raw', enc(pw), 'PBKDF2', false, ['deriveBits']);
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 200000 }, k, 256));
 }
-async function makeBackup(pw) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)), nonce = crypto.getRandomValues(new Uint8Array(24));
-  const ct = nacl.secretbox(enc(JSON.stringify({ id: myId, sk: b64e(MY_SK), name: myName })), nonce, await recKey(pw, salt));
-  return { v: 1, id: myId, salt: b64e(salt), n: b64e(nonce), ct: b64e(ct), at: firebase.database.ServerValue.TIMESTAMP };
+const curIdent = () => ({ id: myId, sk: b64e(MY_SK), name: myName });
+const QS = ['What was the name of your first pet?', 'In which city were you born?', 'What was the name of your first school?', 'What is your mother’s first name?', 'What was your childhood nickname?', 'What was the make of your first phone?', 'What is the name of your favourite teacher?', 'What street did you grow up on?'];
+const qNorm = a => String(a).toLowerCase().replace(/\s+/g, ' ').trim();
+const qSecret = (idx, answers) => idx.join(',') + '|' + answers.map(qNorm).join('|');
+async function makeBackup(pw, ident = curIdent(), qa = null) {                     // PIN-locked backup (+ optional security-question copy of the key)
+  const salt = crypto.getRandomValues(new Uint8Array(16)), nonce = crypto.getRandomValues(new Uint8Array(24)), body = enc(JSON.stringify(ident));
+  const o = { v: 1, pin: 1, id: ident.id, salt: b64e(salt), n: b64e(nonce), ct: b64e(nacl.secretbox(body, nonce, await recKey(pw, salt))), at: firebase.database.ServerValue.TIMESTAMP };
+  if (qa) {
+    const qs = crypto.getRandomValues(new Uint8Array(16)), qn = crypto.getRandomValues(new Uint8Array(24));
+    o.q = qa.idx; o.qsalt = b64e(qs); o.qn = b64e(qn); o.qct = b64e(nacl.secretbox(body, qn, await recKey(qSecret(qa.idx, qa.answers), qs)));
+  }
+  return o;
 }
-async function openBackup(b, pw) {
+async function openQa(b, answers) {
+  try { const m = nacl.secretbox.open(b64d(b.qct), b64d(b.qn), await recKey(qSecret(b.q, answers), b64d(b.qsalt))); return m ? parseIdentity(m) : null; }
+  catch (e) { return null; }
+}
+function makePlainBackup() {                             // no PIN: the account itself is the lock
+  return { v: 2, id: myId, plain: b64e(enc(JSON.stringify({ id: myId, sk: b64e(MY_SK), name: myName }))), at: firebase.database.ServerValue.TIMESTAMP };
+}
+function parseIdentity(bytes) {
   try {
-    const m = nacl.secretbox.open(b64d(b.ct), b64d(b.n), await recKey(pw, b64d(b.salt)));
-    if (!m) return null;
-    const o = JSON.parse(new TextDecoder().decode(m)), sk = b64d(String(o.sk || ''));
+    const o = JSON.parse(new TextDecoder().decode(bytes)), sk = b64d(String(o.sk || ''));
     if (!ID_RE.test(String(o.id)) || sk.length !== 32) return null;
     nacl.box.keyPair.fromSecretKey(sk);
     return { id: String(o.id), sk: String(o.sk), name: String(o.name || '').slice(0, 30) };
   } catch (e) { return null; }
 }
+async function openBackup(b, pw) {
+  try { const m = nacl.secretbox.open(b64d(b.ct), b64d(b.n), await recKey(pw, b64d(b.salt))); return m ? parseIdentity(m) : null; }
+  catch (e) { return null; }
+}
+const openPlainBackup = b => { try { return parseIdentity(b64d(b.plain)); } catch (e) { return null; } };
+const saveBackup = async (pin, qa, ident) => fdb.ref('accounts/' + acctUser.uid).update(Object.assign({ pin: null, salt: null, n: null, ct: null, plain: null, q: null, qsalt: null, qn: null, qct: null }, pin ? await makeBackup(pin, ident || curIdent(), qa) : makePlainBackup()));   // update, so the attempt counter survives
+const PIN_MAX = 10, PIN_LOCK = 10 * 3600 * 1000;
+const lockRef = () => fdb.ref('accounts/' + acctUser.uid + '/lock');
+async function lockCheck() { const lk = (await lockRef().once('value')).val() || {}; return (+lk.u || 0) > trustedNow() ? 'Too many wrong tries. Try again in ' + fmtLeft(lk.u - trustedNow()) + '.' : ''; }
+async function lockFail(what) {
+  const r = await lockRef().transaction(cur => { cur = cur || {}; const f = (+cur.f || 0) + 1; return f >= PIN_MAX ? { f: 0, u: trustedNow() + PIN_LOCK } : { f, u: +cur.u || 0 }; });
+  const v = r.snapshot.val() || {};
+  return (+v.u || 0) > trustedNow() ? 'Too many wrong tries. Locked for ' + fmtLeft(v.u - trustedNow()) + '.' : what + ' ' + (PIN_MAX - (+v.f || 0)) + ' tries left.';
+}
+const fmtLeft = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
 async function restoreIdentity(o) {
   ls.set('pc_id', o.id); ls.set('pc_box_sk', o.sk); if (o.name) ls.set('pc_name', o.name); ls.set('pc_new', '');
   if (o.id !== myId) {                                   // a different identity: this device's old chats belong to the old ID
@@ -3462,9 +3517,13 @@ async function restoreIdentity(o) {
 document.body.insertAdjacentHTML('beforeend', '<dialog id="acctDlg"><div id="acctBody"></div></dialog>');
 const acctDlg = $('#acctDlg'), acctBody = $('#acctBody');
 acctDlg.addEventListener('close', () => ls.set('pc_new', ''));
-let acctFirst = false;
-function openAcct(view, first, data) { acctFirst = !!first; if ($('#settings').open) $('#settings').close(); acctView(view, data); if (!acctDlg.open) acctDlg.showModal(); }
-const closeAcct = () => { ls.set('pc_new', ''); if (acctDlg.open) acctDlg.close(); };
+let acctFirst = false, gateOn = false;
+const showGate = () => { gateOn = true; acctDlg.classList.add('gate'); };
+const dropCover = () => { const c = document.getElementById('preGate'); if (c) c.remove(); };
+acctDlg.addEventListener('cancel', e => { if (gateOn) e.preventDefault(); });          // Esc can't skip the start screen
+acctDlg.addEventListener('close', () => { if (gateOn) acctDlg.showModal(); else acctDlg.classList.remove('gate'); });
+function openAcct(view, first, data) { acctFirst = !!first; if (first) showGate(); if ($('#settings').open) $('#settings').close(); acctView(view, data); if (!acctDlg.open) acctDlg.showModal(); }
+const closeAcct = () => { gateOn = false; ls.set('pc_new', ''); if (acctDlg.open) acctDlg.close(); };
 
 function acctView(v, data) {
   acctBody.textContent = '';
@@ -3533,40 +3592,92 @@ function acctView(v, data) {
       try { await fdb.ref('accounts/' + u.uid).remove(); } catch (e) {}
       await u.delete();
       ls.set('pc_acct_skip', '1'); acctUser = null; renderAcctBox(); toast('Email removed');
-      if (change) { acctFirst = false; acctView('welcome'); } else closeAcct();
+      if (change) { acctFirst = false; showGate(); acctView('welcome'); } else closeAcct();
     });
     acctBody.append(ok, err, el('div', { style: 'text-align:center' }, link('Cancel', closeAcct)));
     return;
   }
-  if (v === 'set') {
-    acctBody.append(el('h3', { text: 'Set a recovery password' }),
-      el('div', { class: 'note', text: 'This locks the backup of your ID. You’ll type it when you sign in on a new device. Nobody can reset it for you – not even the developer – so choose something you’ll remember.' }));
-    const a = field('Recovery password (at least 8 characters)', { type: 'password', autocomplete: 'new-password' });
-    const b = field('Repeat it', { type: 'password', autocomplete: 'new-password' });
-    const ok = el('button', { type: 'button', class: 'acbtn p', text: 'Save backup' });
+  if (v === 'pin') {
+    acctBody.append(el('h3', { text: 'PIN (optional)' }),
+      el('div', { class: 'note', text: 'A 4–6 digit PIN locks your saved ID. You’ll type it when you sign in on a new device. If you forget it, answer the three questions below to reset it.' }));
+    const a = field('New PIN (4–6 digits)', { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'off' });
+    const c = field('Repeat PIN', { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'off' });
+    acctBody.append(el('div', { class: 'note', style: 'margin-top:12px', text: 'Write three questions of your own and their answers, so you can reset a forgotten PIN. Don’t put an answer inside its question.' }));
+    const qins = [], qans = [];
+    for (let k = 1; k <= 3; k++) {
+      qins.push(field('Question ' + k, { type: 'text', maxlength: '120', autocomplete: 'off' }));
+      qans.push(field('Answer ' + k, { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }));
+    }
+    const sameDevice = async () => {
+      const b = (await fdb.ref('accounts/' + acctUser.uid).once('value')).val();
+      if (b && b.id && b.id !== myId) { err.textContent = 'This device uses a different ID than your account. Log out and sign in again to restore your account’s ID first.'; return false; }
+      return true;
+    };
+    const ok = el('button', { type: 'button', class: 'acbtn p', text: 'Save PIN' });
     ok.onclick = busy(ok, async () => {
-      if (a.value.length < 8) { err.textContent = 'Use at least 8 characters.'; return; }
-      if (a.value !== b.value) { err.textContent = 'The two passwords don’t match.'; return; }
-      await fdb.ref('accounts/' + acctUser.uid).set(await makeBackup(a.value));
-      toast('Signed in – your ID is backed up'); closeAcct();
+      if (!/^\d{4,6}$/.test(a.value)) { err.textContent = 'Use 4 to 6 digits.'; return; }
+      if (a.value !== c.value) { err.textContent = 'The two PINs don’t match.'; return; }
+      if ([...qins, ...qans].some(x => !qNorm(x.value))) { err.textContent = 'Fill in all three questions and answers.'; return; }
+      if (new Set(qins.map(x => qNorm(x.value))).size < 3) { err.textContent = 'Use three different questions.'; return; }
+      const qa = { idx: qins.map(x => x.value.trim()), answers: qans.map(x => x.value) };
+      if (!(await sameDevice())) return;
+      await saveBackup(a.value, qa); toast('PIN saved'); closeAcct();
     });
-    acctBody.append(ok, err, el('div', { style: 'text-align:center' }, link('Skip for now', () => { toast('Signed in – no backup yet'); closeAcct(); })));
+    acctBody.append(ok, err, el('div', { style: 'text-align:center' },
+      link('Remove PIN', busy(ok, async () => { if (!(await sameDevice())) return; await saveBackup(null); toast('PIN removed'); closeAcct(); })),
+      el('br'), link('Cancel', closeAcct)));
+    return;
+  }
+  if (v === 'forgot') {
+    const bk = data;
+    acctBody.append(el('h3', { text: 'Forgot PIN' }), el('div', { class: 'note', text: 'Answer your three security questions to set a new PIN. Answers aren’t case-sensitive.' }));
+    const ins = bk.q.map(i => field(typeof i === 'number' ? QS[i] || 'Question' : i, { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }));
+    const ok = el('button', { type: 'button', class: 'acbtn p', text: 'Continue' });
+    ok.onclick = busy(ok, async () => {
+      const ans = ins.map(i => i.value);
+      if (ans.some(x => qNorm(x).length < 1)) { err.textContent = 'Answer all three questions.'; return; }
+      const lm = await lockCheck(); if (lm) { err.textContent = lm; return; }
+      const o = await openQa(bk, ans);
+      if (!o) { err.textContent = await lockFail('One or more answers are wrong.'); return; }
+      try { await lockRef().remove(); } catch (e) {}
+      acctView('reset', { bk, o, ans });
+    });
+    acctBody.append(ok, err, el('div', { style: 'text-align:center' }, link('Back', () => acctView('get', bk))));
+    return;
+  }
+  if (v === 'reset') {
+    const { bk, o, ans } = data;
+    acctBody.append(el('h3', { text: 'Set a new PIN' }), el('div', { class: 'note', text: 'Your answers were right. Choose a new 4–6 digit PIN for your saved ID (' + fmtId(o.id) + ').' }));
+    const a = field('New PIN (4–6 digits)', { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'off' });
+    const c = field('Repeat PIN', { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'off' });
+    const ok = el('button', { type: 'button', class: 'acbtn p', text: 'Save PIN and restore my ID' });
+    ok.onclick = busy(ok, async () => {
+      if (!/^\d{4,6}$/.test(a.value)) { err.textContent = 'Use 4 to 6 digits.'; return; }
+      if (a.value !== c.value) { err.textContent = 'The two PINs don’t match.'; return; }
+      if (o.id !== myId && !FIRST_RUN && chats.size > 2 && !confirm('This replaces the ID on this device (' + fmtId(myId) + ') with your account’s ID (' + fmtId(o.id) + '). Chats stored on this device will be removed. Continue?')) return;
+      await saveBackup(a.value, { idx: bk.q, answers: ans }, o);
+      await restoreIdentity(o);
+    });
+    acctBody.append(ok, err);
     return;
   }
   if (v === 'get') {
     const bk = data;
     acctBody.append(el('h3', { text: 'Welcome back' }),
-      el('div', { class: 'note', text: 'Your account has a saved ID (' + fmtId(bk.id) + '). Enter your recovery password to use it on this device.' }));
-    const a = field('Recovery password', { type: 'password', autocomplete: 'off' });
+      el('div', { class: 'note', text: 'Your account has a saved ID (' + fmtId(bk.id) + '). Enter your ' + (bk.pin ? 'PIN' : 'recovery password') + ' to use it on this device.' }));
+    const a = field(bk.pin ? 'PIN' : 'Recovery password', bk.pin ? { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'off' } : { type: 'password', autocomplete: 'off' });
     const ok = el('button', { type: 'button', class: 'acbtn p', text: 'Restore my ID' });
     ok.onclick = busy(ok, async () => {
+      const lm = await lockCheck(); if (lm) { err.textContent = lm; return; }
       const o = await openBackup(bk, a.value);
-      if (!o) { err.textContent = 'That recovery password didn’t work.'; return; }
+      if (!o) { err.textContent = await lockFail(bk.pin ? 'That PIN didn’t work.' : 'That recovery password didn’t work.'); return; }
+      try { await lockRef().remove(); } catch (e) {}
       if (o.id !== myId && !FIRST_RUN && chats.size > 2 && !confirm('This replaces the ID on this device (' + fmtId(myId) + ') with your account’s ID (' + fmtId(o.id) + '). Chats stored on this device will be removed. Continue?')) return;
       await restoreIdentity(o);
     });
     acctBody.append(ok, err, el('div', { style: 'text-align:center' },
-      link('I forgot it – keep this device’s ID instead', () => { if (confirm('This replaces the saved backup with this device’s ID (' + fmtId(myId) + '). The old saved ID will be lost. Continue?')) acctView('set'); }),
+      bk.pin ? el('div', {}, link('Forgot PIN?', () => { if (bk.q && bk.qct) acctView('forgot', bk); else err.textContent = 'This PIN was saved without security questions, so it can’t be reset.'; })) : '',
+      link('I forgot it – keep this device’s ID instead', async () => { if (confirm('This replaces the saved backup with this device’s ID (' + fmtId(myId) + '). The old saved ID will be lost. Continue?')) { try { await saveBackup(null); toast('Your ID is backed up'); closeAcct(); } catch (e) { err.textContent = authMsg(e); } } }),
       el('br'), link('Cancel', () => { closeAcct(); })));
     return;
   }
@@ -3585,10 +3696,20 @@ async function afterAuth(u) {
   let b = null;
   try { b = (await fdb.ref('accounts/' + u.uid).once('value')).val(); }
   catch (e) { acctBody.textContent = ''; acctBody.append(el('h3', { text: 'Signed in' }), el('div', { class: 'note', text: 'You’re signed in, but your ID backup couldn’t be reached right now. You can try again from Settings.' }), el('div', { class: 'btns' }, el('button', { type: 'button', class: 'primary', text: 'OK', onclick: closeAcct }))); return; }
-  if (b && b.ct) {
+  if (b && (b.ct || b.plain)) {
     if (b.id === myId) { toast('Signed in'); closeAcct(); return; }          // this device already is the saved identity
+    if (b.plain) {
+      const o = openPlainBackup(b);
+      if (o) {
+        if (!FIRST_RUN && chats.size > 2 && !confirm('This replaces the ID on this device (' + fmtId(myId) + ') with your account’s ID (' + fmtId(o.id) + '). Chats stored on this device will be removed. Continue?')) { try { await auth.signOut(); } catch (e) {} closeAcct(); return; }
+        await restoreIdentity(o); return;
+      }
+    }
     acctView('get', b);
-  } else acctView('set');
+  } else {
+    try { await saveBackup(null); toast('Signed in – your ID is backed up'); } catch (e) { toast('Signed in – backup failed, try again from Settings'); }
+    closeAcct();
+  }
 }
 async function linkGoogle() {
   try { await acctUser.linkWithPopup(new firebase.auth.GoogleAuthProvider()); renderAcctBox(); toast('Google account linked'); }
@@ -3600,7 +3721,7 @@ async function logOut() {
 }
 async function bindGoogleFromSettings() {
   if (!AUTH_ON) return;
-  openAcct('welcome');
+  openAcct('welcome'); showGate();
   try { await googleSignIn(); } catch (e) { const m = authMsg(e); if (m) toast(m); }
 }
 function renderAcctBox() {
@@ -3611,22 +3732,22 @@ function renderAcctBox() {
   if (acctUser) {
     const hasG = (acctUser.providerData || []).some(x => x.providerId === 'google.com');
     box.append(el('div', { text: 'Signed in as ' + (acctUser.email || acctUser.displayName || 'your account') + (hasG ? ' (Google)' : '') }),
-      el('div', { class: 'note', text: 'Your ID is bound to this one email and backed up, locked with your recovery password. Only one email can be bound to an account. Your chats stay on this device.' }),
+      el('div', { class: 'note', text: 'Your ID is bound to this one email and backed up. Only one email can be bound to an account. Your chats stay on this device.' }),
       el('div', { class: 'row' },
-        el('button', { type: 'button', text: 'Back up my ID / change recovery password', onclick: () => openAcct('set') }),
+        el('button', { type: 'button', text: 'PIN (optional)', onclick: () => openAcct('pin') }),
         el('button', { type: 'button', text: 'Change email', onclick: () => openAcct('remove', false, 'change') }),
         el('button', { type: 'button', text: 'Remove email', onclick: () => openAcct('remove', false, 'remove') }),
         el('button', { type: 'button', text: 'Log out', onclick: logOut })));
   } else {
     box.append(el('div', { class: 'note', text: 'No email bound. Add an email so you can get your ID back if you change phone or browser.' }),
-      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Add email', onclick: () => openAcct('welcome') })));
+      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Add email', onclick: () => { openAcct('welcome'); showGate(); } })));
   }
 }
 function acctStart() {
-  if (!AUTH_ON) return;
+  if (!AUTH_ON || !auth) { dropCover(); return; }
   auth.getRedirectResult().then(r => { if (r && r.user) { openAcct('welcome'); afterAuth(r.user); } }).catch(e => { const m = authMsg(e); if (m) toast(m); });
   let first = true;
-  auth.onAuthStateChanged(u => { if (!first) return; first = false; if (!u && (ls.get('pc_new', '') || !ls.get('pc_acct_skip', ''))) openAcct('welcome', true); });
+  auth.onAuthStateChanged(u => { if (!first) return; first = false; if (!u) openAcct('welcome', true); dropCover(); });
 }
 
 /* ---------- start ---------- */
@@ -3644,7 +3765,7 @@ function acctStart() {
     await ensureSelfChat();
     await ensureDevChat();
   } catch (e) {
-    setBanner('Could not open local storage – chats cannot be saved in this browser mode.');
+    dropCover(); setBanner('Could not open local storage – chats cannot be saved in this browser mode.');
     return;
   }
   renderList(); updateTitle(); devSystemStart(); acctStart();
