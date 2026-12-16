@@ -444,7 +444,7 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',functio
 </head>
 <body>
 <div id="preGate" style="position:fixed;inset:0;background:#fff;z-index:2147483647"></div>
-<script>setTimeout(function(){var c=document.getElementById("preGate");if(c)c.remove()},10000)</script>
+<script>try{if(localStorage.getItem("pc_acct_skip")&&!localStorage.getItem("pc_new"))document.getElementById("preGate").remove()}catch(e){}setTimeout(function(){var c=document.getElementById("preGate");if(c)c.remove()},10000)</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4be37e"/><stop offset=".55" stop-color="#00a884"/><stop offset="1" stop-color="#075e54"/></linearGradient></defs><symbol id="tkLogo" viewBox="0 0 64 64"><path d="M23 5H41a18 18 0 0 1 18 18V33a18 18 0 0 1-18 18H28L13 60l2.6-10.2A18 18 0 0 1 5 33V23A18 18 0 0 1 23 5z" fill="url(#tkg)"/><path d="M20.5 19.5H43.5L31.5 40.5" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="39.5" r="3.4" fill="#b9f6ca"/></symbol></svg>
 <div class="app" id="app">
   <aside class="side">
@@ -3747,7 +3747,7 @@ function acctStart() {
   if (!AUTH_ON || !auth) { dropCover(); return; }
   auth.getRedirectResult().then(r => { if (r && r.user) { openAcct('welcome'); afterAuth(r.user); } }).catch(e => { const m = authMsg(e); if (m) toast(m); });
   let first = true;
-  auth.onAuthStateChanged(u => { if (!first) return; first = false; if (!u) openAcct('welcome', true); dropCover(); });
+  auth.onAuthStateChanged(u => { if (!first) return; first = false; if (!u && (ls.get('pc_new', '') || !ls.get('pc_acct_skip', ''))) openAcct('welcome', true); dropCover(); });
 }
 
 /* ---------- start ---------- */
