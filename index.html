@@ -3755,7 +3755,7 @@ function tnEval() {
 const tnDlg = el('dialog', { id: 'tnDlg', style: 'width:min(560px,96vw);max-height:90vh;overflow:auto' });
 document.body.append(tnDlg);
 const TN_ST = { open: 'open for sign-up', running: 'in progress', done: 'finished' };
-function openTn() { tnSel = null; tnRender(); if (!tnDlg.open) tnDlg.showModal(); }
+function openTn() { tnSel = null; if (!tnDlg.open) tnDlg.showModal(); tnRender(); }
 function tnRender() { if (!tnDlg.open) return; tnSel ? tnDetail(tnSel) : tnList(); }
 function tnCount(d) { return d.status === 'open' ? Object.keys(TN.players.get(d.id) || {}).length : d.players.length; }
 function tnList() {
@@ -3841,7 +3841,7 @@ function tnDevTab(body) {
   const docs = [...TN.docs.values()].sort((a, b) => b.created - a.created);
   if (!docs.length) body.append(el('div', { class: 'note', text: 'No tournaments yet.' }));
   for (const d of docs) body.append(el('div', { class: 'banrow' }, el('b', { text: d.name }), el('span', { class: 'bchip chess', text: TN_ST[d.status] || d.status }),
-    el('button', { type: 'button', text: 'Manage', onclick: () => { tnSel = d.id; tnRender(); if (!tnDlg.open) tnDlg.showModal(); } }),
+    el('button', { type: 'button', text: 'Manage', onclick: () => { tnSel = d.id; if (!tnDlg.open) tnDlg.showModal(); tnRender(); } }),
     el('div', { class: 'bmeta', text: tcLabel(d.tc) + ' · ' + tnCount(d) + ' players' + (d.champ ? ' · champion: ' + tnName(d.id, d.champ) : '') })));
 }
 
