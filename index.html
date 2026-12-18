@@ -3695,10 +3695,10 @@ function tnPublish(doc) {
   TN.docs.set(doc.id, doc); tnChanged();
   return fdb.ref('tourneys/' + doc.id).set({ body, sig }).catch(() => toast('Could not publish – check your connection'));
 }
-function tnCreate(name, tc, play) {
+function tnCreate(name, tc, play, min) {
   if (!DEV_MODE || !fdb) return;
   const id = uid().slice(0, 16);
-  tnPublish({ id, name: name.slice(0, 40), tc, v: 0, created: trustedNow(), status: 'open', rounds: [], players: [], names: {}, byes: [], champ: null });
+  tnPublish({ id, name: name.slice(0, 40), tc, min: Math.min(6, Math.max(1, min | 0 || 1)), v: 0, created: trustedNow(), status: 'open', rounds: [], players: [], names: {}, byes: [], champ: null });
   if (play) fdb.ref('tplayers/' + id + '/' + myId).set({ name: myName || 'Developer', ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
 }
 function tnMkPairs(ids) { const sh = tnShuffle(ids), out = []; for (let i = 0; i + 1 < sh.length; i += 2) out.push({ w: sh[i], b: sh[i + 1], a: 0, d: 0, r: null }); return out; }
@@ -3714,6 +3714,11 @@ function tnBegin(tid) {
 }
 function tnAdvance(doc) {
   const cur = doc.rounds[doc.rounds.length - 1]; if (!cur.pairs.every(p => p.r)) return;
+  if (doc.rounds.length < (doc.min || 1)) {   // minimum-rounds phase: nobody is knocked out, everybody plays again (avoiding repeat opponents)
+    const met = new Set(), key = p => [p.w, p.b].sort().join(); doc.rounds.forEach(r => r.pairs.forEach(p => met.add(key(p))));
+    let best = null, bs = 1e9; for (let k = 0; k < 40 && bs; k++) { const ps = tnMkPairs(doc.players), sc = ps.filter(p => met.has(key(p))).length; if (sc < bs) { bs = sc; best = ps; } }
+    doc.rounds.push({ pairs: best, bye: null }); return;
+  }
   const win = cur.pairs.map(p => p.r === 'w' ? p.w : p.b); if (cur.bye) win.push(cur.bye);
   if (win.length === 1) { doc.status = 'done'; doc.champ = win[0]; return; }
   let pool = tnShuffle(win), bye = null;
@@ -3774,7 +3779,7 @@ function tnDetail(tid) {
   const doc = TN.docs.get(tid); if (!doc) { tnSel = null; return tnList(); }
   tnDlg.append(el('button', { type: 'button', class: 'tnb', text: '← All tournaments', onclick: () => { tnSel = null; tnRender(); } }),
     el('h3', { text: '🏆 ' + doc.name }),
-    el('div', { class: 'note', text: tcLabel(doc.tc) + ' · knockout · random pairings · ' + (TN_ST[doc.status] || doc.status) }));
+    el('div', { class: 'note', text: tcLabel(doc.tc) + ' · ' + ((doc.min || 1) > 1 ? 'everyone plays at least ' + doc.min + ' rounds, then knockout' : 'knockout') + ' · random pairings · ' + (TN_ST[doc.status] || doc.status) }));
   const pl = TN.players.get(tid) || {};
   if (doc.status === 'open') {
     const ids = Object.keys(pl), box = el('div', { class: 'gmembers', style: 'margin-top:8px' });
@@ -3801,7 +3806,7 @@ function tnDetail(tid) {
         el('button', { type: 'button', class: 'tnb primary', text: 'Play', onclick: () => tnPlay(tid) }))); }
     doc.rounds.forEach((rd, ri) => {
       const last = ri === doc.rounds.length - 1;
-      tnDlg.append(el('div', { class: 'tnround', text: 'Round ' + (ri + 1) }));
+      tnDlg.append(el('div', { class: 'tnround', text: 'Round ' + (ri + 1) + ((doc.min || 1) > 1 ? (ri + 1 < doc.min ? ' · everyone plays' : ri + 1 === doc.min ? ' · knockout starts' : '') : '') }));
       rd.pairs.forEach((pr, pi) => {
         const nW = tnName(tid, pr.w), nB = tnName(tid, pr.b);
         let st = pr.r ? (pr.r === 'w' ? nW : nB) + ' won' : 'in progress' + (pr.d ? ' · replay after a draw' : '');
@@ -3835,9 +3840,10 @@ function tnDevTab(body) {
   const nm = el('input', { placeholder: 'Tournament name', maxlength: '40', class: 'full' }); nm.value = panel.tnName || ''; nm.addEventListener('input', () => { panel.tnName = nm.value; });
   const tc = el('select', {}, ...TCS.map(([v, t]) => el('option', { value: v, text: t }))); tc.value = '300+0'; const tcc = tcWithCustom(tc);
   const chk = el('input', { type: 'checkbox', checked: 'checked' });
-  body.append(el('div', { class: 'bform' }, nm, tc, tcc.wrap, el('label', { class: 'full' }, chk, document.createTextNode(' I play as a player (untick to only spectate)')), el('div', { class: 'full prow', style: 'margin:0' }, el('button', { type: 'button', class: 'primary', text: 'Create tournament', onclick: () => {
+  const mn = el('select', {}, ...[1, 2, 3, 4, 5, 6].map(v => el('option', { value: v, text: v === 1 ? 'No minimum (straight knockout)' : v + ' rounds' })));
+  body.append(el('div', { class: 'bform' }, nm, tc, tcc.wrap, el('label', { class: 'full' }, document.createTextNode('Minimum rounds every player plays: '), mn), el('label', { class: 'full' }, chk, document.createTextNode(' I play as a player (untick to only spectate)')), el('div', { class: 'full prow', style: 'margin:0' }, el('button', { type: 'button', class: 'primary', text: 'Create tournament', onclick: () => {
     const n = nm.value.trim(); if (!n) return toast('Give it a name'); if (!fdb) return toast('Needs the online mailbox');
-    tnCreate(n, tcc.get(), chk.checked); panel.tnName = ''; nm.value = ''; toast('Tournament created'); } }))));
+    tnCreate(n, tcc.get(), chk.checked, +mn.value); panel.tnName = ''; nm.value = ''; toast('Tournament created'); } }))));
   const docs = [...TN.docs.values()].sort((a, b) => b.created - a.created);
   if (!docs.length) body.append(el('div', { class: 'note', text: 'No tournaments yet.' }));
   for (const d of docs) body.append(el('div', { class: 'banrow' }, el('b', { text: d.name }), el('span', { class: 'bchip chess', text: TN_ST[d.status] || d.status }),
