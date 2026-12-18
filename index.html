@@ -600,6 +600,9 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',functio
     <div class="idfixed" id="setId"></div>
     <div class="note">Your ID stays the same on this browser.</div>
     <div class="note" style="margin-top:10px">Check-ins: your app contacts the developer now and then so announcements and safety updates can reach you, and to count anonymous totals (users online, messages and calls made). Message contents are never sent.</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="setNotif"> Notifications (messages, calls, chess)</label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="setNotifTxt"> Show message text in notifications</label>
+    <div class="note" id="notifNote"></div>
     <div class="acbox" id="acctBox" hidden></div>
     <div class="btns">
       <button type="button" id="setCancel">Cancel</button>
@@ -962,7 +965,16 @@ async function storeMsg(m) {
   if (m.from === 'them' && !viewing && !m.quiet) c.unread = (c.unread || 0) + 1;
   await saveChat(c);
   renderListSoon(); updateTitle();
+  if (m.from === 'them' && !m.quiet) notify(c.request ? 'New message request' : c.name, ls.get('pc_notif_txt', '1') === '1' ? c.last : 'New message', 'chat-' + m.chat, m.chat);
   if (current === m.chat) appendMsg(m);
+}
+const notifOn = () => ls.get('pc_notif', '') === '1' && 'Notification' in window && Notification.permission === 'granted';
+function notify(title, body, tag, chatId) {
+  try {
+    if (!notifOn() || (!document.hidden && document.hasFocus())) return;   // only when the app is not in front
+    const n = new Notification(title, { body: body || '', tag: tag || undefined });
+    n.onclick = () => { window.focus(); if (chatId && chats.has(chatId)) openChat(chatId); n.close(); };
+  } catch (e) {}
 }
 function updateTitle() {
   let n = 0; for (const c of chats.values()) n += c.unread || 0;
@@ -1970,7 +1982,10 @@ $('#cropOk').addEventListener('click', () => {
 $('#btnSettings').addEventListener('click', () => {
   pendingPic = null;
   $('#setName').value = myName; $('#setId').textContent = fmtId(myId);
-  renderSetAvatar(); renderAcctBox(); $('#settings').showModal();
+  renderSetAvatar(); renderAcctBox();
+  $('#setNotif').checked = notifOn(); $('#setNotifTxt').checked = ls.get('pc_notif_txt', '1') === '1';
+  $('#notifNote').textContent = !('Notification' in window) ? 'This browser does not support notifications.' : Notification.permission === 'denied' ? 'Notifications are blocked – allow them for this site in your browser settings.' : 'Shown while the app is open in the background.';
+  $('#settings').showModal();
 });
 $('#setName').addEventListener('input', renderSetAvatar);
 $('#picChange').addEventListener('click', () => $('#picInput').click());
@@ -1986,6 +2001,16 @@ $('#picRemove').addEventListener('click', () => {
   pendingPic = ''; renderSetAvatar();
 });
 $('#setCancel').addEventListener('click', () => $('#settings').close());
+$('#setNotif').addEventListener('change', e => {
+  const cb = e.target, note = $('#notifNote');
+  if (!cb.checked) { ls.set('pc_notif', '0'); return; }
+  if (!('Notification' in window)) { cb.checked = false; note.textContent = 'This browser does not support notifications.'; return; }
+  Notification.requestPermission().then(p => {
+    if (p === 'granted') { ls.set('pc_notif', '1'); note.textContent = 'Notifications are on.'; try { new Notification('Talkative 7', { body: 'Notifications are on' }); } catch (x) {} }
+    else { cb.checked = false; ls.set('pc_notif', '0'); note.textContent = 'Permission was not given – allow notifications for this site in your browser settings.'; }
+  });
+});
+$('#setNotifTxt').addEventListener('change', e => ls.set('pc_notif_txt', e.target.checked ? '1' : '0'));
 $('#setForm').addEventListener('submit', e => {
   e.preventDefault();
   myName = $('#setName').value.trim().slice(0, 30); ls.set('pc_name', myName);
@@ -2264,6 +2289,7 @@ function ringOnce(freqs) {
   } catch (e) {}
 }
 function startRing(incomingCall) {
+  if (incomingCall) notify('📞 Incoming call', 'Open Talkative 7 to answer', 'call');
   stopRing();
   const f = incomingCall ? [660, 880] : [440, 440];
   ringOnce(f); ringT = setInterval(() => ringOnce(f), 2200);
@@ -3242,10 +3268,11 @@ function onInvite(pid, d) {
   if (tnv && TN.ready.has(tnKey(tnv))) { send(pid, { a: 'acc', gid }); startNet(pid, gid, 'b', tcs, tnv); return; }
   inv = { dir: 'in', pid, gid, tc: tcs, host, tn: tnv };
   const my = inv, name = nameFor(pid);
-  if (tnv) { showInv('🏆 Tournament game: ' + name + ' · ' + tcLabel(tcs) + ' · you play Black', 'in'); inv.to = setTimeout(() => { if (inv === my) { send(pid, { a: 'dec', gid }); clearInv(); } }, 60000); beep(); return; }
+  if (tnv) { notify('🏆 Tournament game', name, 'tg-' + pid, pid); showInv('🏆 Tournament game: ' + name + ' · ' + tcLabel(tcs) + ' · you play Black', 'in'); inv.to = setTimeout(() => { if (inv === my) { send(pid, { a: 'dec', gid }); clearInv(); } }, 60000); beep(); return; }
   showInv(name + ' challenges you to chess · ' + tcLabel(tcs) + ' · you play ' + (host === 'w' ? 'Black' : 'White'), 'in');
   inv.to = setTimeout(() => { if (inv === my) { send(pid, { a: 'dec', gid }); clearInv(); } }, 60000);
   logCall(pid, '♟ ' + name + ' invited you to a chess game · ' + tcLabel(tcs), 'them').catch(() => {});
+  notify('♟ Chess challenge', name + ' · ' + tcLabel(tcs), 'chess-' + pid, pid);
   beep();
 }
 
@@ -3566,13 +3593,13 @@ function openWatch() {
 }
 function drawWatch() {
   wDlg.textContent = '';
-  wDlg.append(el('h3', { text: '👁 Live games of friends' }), el('div', { class: 'note', text: 'Games your online friends are playing right now (against a bot or another friend) show first. They must have you in their chats.' }));
+  wDlg.append(el('h3', { text: '👁 Live games of friends' }), el('div', { class: 'note', text: 'Only friends who are online right now are shown. Games in progress (against a bot or another friend) come first.' }));
   const box = el('div', { class: 'gmembers', style: 'max-height:320px;margin-top:10px' });
   for (const [pid, g] of liveRows) { const c = chats.get(pid); box.append(el('div', { class: 'gm' }, c ? avatar(c, 'sm') : '', el('div', { class: 'gn', text: '● ' + g.w + ' vs ' + g.b + ' · ' + tcLabel(g.tcs) + (g.tour ? ' · 🏆' : '') }),
     el('button', { type: 'button', text: 'Watch', onclick: () => { wDlg.close(); spectate(pid, c ? c.name : 'friend'); } }))); }
-  const list = [...chats.values()].filter(c => !c.group && !c.request && !isSelf(c.id) && !isDevPeer(c.id) && !blocked.has(c.id) && !liveRows.has(c.id));
-  if (!liveRows.size && !list.length) box.append(el('div', { class: 'gm' }, el('div', { class: 'gn', text: 'No friends yet.' })));
-  for (const c of list) box.append(el('div', { class: 'gm' }, avatar(c, 'sm'), el('div', { class: 'gn', text: c.name + (peerState.get(c.id) === 'online' ? ' · online' : '') }),
+  const list = [...chats.values()].filter(c => !c.group && !c.request && !isSelf(c.id) && !isDevPeer(c.id) && !blocked.has(c.id) && !liveRows.has(c.id) && peerState.get(c.id) === 'online');
+  if (!liveRows.size && !list.length) box.append(el('div', { class: 'gm' }, el('div', { class: 'gn', text: 'None of your friends are online right now.' })));
+  for (const c of list) box.append(el('div', { class: 'gm' }, avatar(c, 'sm'), el('div', { class: 'gn', text: c.name + ' · online' }),
     el('button', { type: 'button', text: 'Watch', onclick: () => { wDlg.close(); spectate(c.id, c.name); } })));
   wDlg.append(box, el('div', { class: 'btns' }, el('button', { type: 'button', class: 'tnb', text: 'Refresh', onclick: openWatch }), el('button', { type: 'button', class: 'tnb', text: 'Close', onclick: () => wDlg.close() })));
 }
@@ -3614,7 +3641,7 @@ function tnChanged() {
   for (const doc of TN.docs.values()) {
     const mp = myPair(doc); if (!mp) continue;
     const k = tnKey({ tid: doc.id, r: mp.r, p: mp.p, a: mp.pair.a });
-    if (!TN.seen.has(k)) { TN.seen.add(k); toast('🏆 “' + doc.name + '”: your game is ready! Chess → Open tournaments'); beep(); }
+    if (!TN.seen.has(k)) { TN.seen.add(k); toast('🏆 “' + doc.name + '”: your game is ready! Chess → Open tournaments'); notify('🏆 ' + doc.name, 'Your tournament game is ready', 'tn-' + doc.id); beep(); }
   }
   tnRender();
   if (DEV_MODE && $('#devPanel').open && panel.tab === 'tourneys') renderPanel();
@@ -3728,7 +3755,7 @@ function tnList() {
   tnDlg.append(el('h3', { text: '🏆 Open tournaments' }));
   if (!fdb || !DEV_CONFIGURED) tnDlg.append(el('div', { class: 'note', text: 'Tournaments are not available right now.' }));
   const docs = [...TN.docs.values()].sort((a, b) => b.created - a.created);
-  if (!docs.length) tnDlg.append(el('div', { class: 'note', text: 'No tournaments yet. When the developer creates one, it shows up here.' }));
+  if (!docs.some(d => d.status !== 'done')) tnDlg.append(el('div', { style: 'text-align:center;padding:18px 8px' }, el('div', { style: 'font-size:34px', text: '🏆' }), el('div', { style: 'font-weight:700;font-size:16px;margin-top:6px', text: 'The arena is quiet… for now' }), el('div', { class: 'note', text: 'No tournaments are live right now. Check back soon – the next showdown could drop any minute!' })));
   for (const d of docs) tnDlg.append(el('div', { class: 'cgrow', onclick: () => { tnSel = d.id; tnRender(); } },
     el('div', { class: 'cgm' }, el('b', { text: d.name }), el('div', { class: 'cgs', text: tcLabel(d.tc) + ' · ' + tnCount(d) + ' players · ' + (TN_ST[d.status] || d.status) })),
     el('span', { class: 'cgr', text: d.status === 'open' ? 'Join ›' : '›' })));
