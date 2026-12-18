@@ -408,6 +408,7 @@ dialog[open]::backdrop{background:rgba(0,0,0,.5)}
 .tnb{padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font-size:13px}
 .tnb.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.tnb:disabled{opacity:.5;cursor:default}
 #tnDlg h3{margin:10px 0 4px}.tnround{margin:14px 0 4px;font-weight:700;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+html,body{overscroll-behavior-y:contain}
 .hubbtns{display:flex;flex-direction:column;gap:8px}.hubbtns button{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);text-align:left;font-size:15px}.hubbtns button:hover{background:var(--hover)}
 #chsSpDlg .chs-ck{margin-left:auto;font-size:16px;padding:6px 10px;min-width:70px}
 </style>
@@ -3837,10 +3838,27 @@ function tnDevTab(body) {
     el('div', { class: 'bmeta', text: tcLabel(d.tc) + ' · ' + tnCount(d) + ' players' + (d.champ ? ' · champion: ' + tnName(d.id, d.champ) : '') })));
 }
 
-return { onData, onConn, onGone, tnStart, tnDevTab, openTn };
+return { onData, onConn, onGone, tnStart, tnDevTab, openTn, live: () => !!(cg && !cg.ended), refresh() { try { render(); drawClocks(); } catch (e) {} } };
 })();
 
 
+
+/* ---------- browser back / refresh stay inside the app ---------- */
+history.replaceState({ tk: 0 }, ''); history.pushState({ tk: 1 }, '');
+let exitArmed = 0;
+addEventListener('popstate', () => {
+  const dl = [...document.querySelectorAll('dialog[open]')].pop(), chs = document.getElementById('chs'), again = () => history.pushState({ tk: 1 }, '');
+  if (dl) { dl.close(); return again(); }                                   // 1. close the open window
+  if (chs && !chs.hidden) { document.getElementById('chsMin').click(); return again(); }   // 2. chess screen -> back to chat (game keeps running)
+  if (current) { closeChat(); return again(); }                              // 3. chat -> chat list
+  if (Date.now() < exitArmed) { history.back(); return; }                    // 4. second back at the top really leaves
+  exitArmed = Date.now() + 2000; toast('Press back again to exit'); again();
+});
+addEventListener('keydown', e => {   // F5 / Ctrl+R during a chess game refreshes only the chess screen
+  const chs = document.getElementById('chs');
+  if ((e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) && chs && !chs.hidden) { e.preventDefault(); CHESS.refresh(); toast('Chess screen refreshed'); }
+});
+addEventListener('beforeunload', e => { if (CHESS.live()) { e.preventDefault(); e.returnValue = ''; } });   // the browser's reload button can't be intercepted: ask first
 
 /* ---------- accounts: continue with Google, or a Talkative 7 account (email + password) ---------- */
 // What an account does: it keeps your ID safe. Your ID and private key are backed up, encrypted with a
