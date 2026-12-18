@@ -3435,8 +3435,8 @@ function histView(gid) {
   show();
 }
 q('#chsHist').onclick = () => { q('#chsDlg').close(); openHist(); };
-q('#chsTn').onclick = () => { q('#chsDlg').close(); openTn(); };
-q('#chsWatch').onclick = () => { q('#chsDlg').close(); openWatch(); };
+q('#chsTn').onclick = () => { const p = current; q('#chsDlg').close(); openTn(); viaFn(tnDlg, () => openDialog('net', p)); };
+q('#chsWatch').onclick = () => { const p = current; q('#chsDlg').close(); openWatch(); viaFn(wDlg, () => openDialog('net', p)); };
 q('#chsDC').onclick = () => q('#chsDlg').close();
 q('#chsDG').onclick = () => {
   const tcs = chsCust.get(), side = q('#chsSide').value, d = dlgMode; q('#chsDlg').close(); unlock();
@@ -3489,10 +3489,17 @@ board.addEventListener('pointerdown', e => {
 });
 document.body.insertAdjacentHTML('beforeend','<dialog id="chsHub"><h3>♟ Chess</h3><div class="hubbtns"><button type="button" id="hubBot">🤖 Play vs a bot</button><button type="button" id="hubTour">🏆 Open tournaments</button><button type="button" id="hubLive">👁 Live games of friends</button><button type="button" id="hubOld">📜 My old games</button></div><div class="btns"><button type="button" id="hubClose">Close</button></div></dialog>');
 q('#btnChessBot').addEventListener('click', () => q('#chsHub').showModal());
-q('#hubBot').onclick = () => { q('#chsHub').close(); openDialog('bot'); };
-q('#hubTour').onclick = () => { q('#chsHub').close(); openTn(); };
-q('#hubLive').onclick = () => { q('#chsHub').close(); openWatch(); };
-q('#hubOld').onclick = () => { q('#chsHub').close(); openHist(); };
+const parentOf = new Map();   // dialog -> what to reopen when the browser/phone back button closes it
+function viaFn(d, fn) { parentOf.set(d, fn); d.addEventListener('close', () => parentOf.delete(d), { once: true }); }
+const toHub = d => viaFn(d, () => q('#chsHub').showModal());
+function back(dl) {
+  if (dl === tnDlg && tnSel) { tnSel = null; tnRender(); return; }   // tournament page -> tournament list
+  const f = parentOf.get(dl); parentOf.delete(dl); dl.close(); if (f) f();
+}
+q('#hubBot').onclick = () => { q('#chsHub').close(); openDialog('bot'); toHub(q('#chsDlg')); };
+q('#hubTour').onclick = () => { q('#chsHub').close(); openTn(); toHub(tnDlg); };
+q('#hubLive').onclick = () => { q('#chsHub').close(); openWatch(); toHub(wDlg); };
+q('#hubOld').onclick = () => { q('#chsHub').close(); openHist(); toHub(hDlg); };
 q('#hubClose').onclick = () => q('#chsHub').close();
 q('#btnChess').addEventListener('click', () => { if (current) openDialog('net', current); });
 /* ---------- spectating live games ---------- */
@@ -3838,7 +3845,7 @@ function tnDevTab(body) {
     el('div', { class: 'bmeta', text: tcLabel(d.tc) + ' · ' + tnCount(d) + ' players' + (d.champ ? ' · champion: ' + tnName(d.id, d.champ) : '') })));
 }
 
-return { onData, onConn, onGone, tnStart, tnDevTab, openTn, live: () => !!(cg && !cg.ended), refresh() { try { render(); drawClocks(); } catch (e) {} } };
+return { onData, onConn, onGone, tnStart, tnDevTab, openTn, back, live: () => !!(cg && !cg.ended), refresh() { try { render(); drawClocks(); } catch (e) {} } };
 })();
 
 
@@ -3846,9 +3853,11 @@ return { onData, onConn, onGone, tnStart, tnDevTab, openTn, live: () => !!(cg &&
 /* ---------- browser back / refresh stay inside the app ---------- */
 history.replaceState({ tk: 0 }, ''); history.pushState({ tk: 1 }, '');
 let exitArmed = 0;
+const dlgStack = [], _showModal = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () { const i = dlgStack.indexOf(this); if (i >= 0) dlgStack.splice(i, 1); dlgStack.push(this); return _showModal.call(this); };
 addEventListener('popstate', () => {
-  const dl = [...document.querySelectorAll('dialog[open]')].pop(), chs = document.getElementById('chs'), again = () => history.pushState({ tk: 1 }, '');
-  if (dl) { dl.close(); return again(); }                                   // 1. close the open window
+  const dl = [...dlgStack].reverse().find(d => d.open) || [...document.querySelectorAll('dialog[open]')].pop(), chs = document.getElementById('chs'), again = () => history.pushState({ tk: 1 }, '');
+  if (dl) { CHESS.back(dl); return again(); }                                   // 1. close the open window
   if (chs && !chs.hidden) { document.getElementById('chsMin').click(); return again(); }   // 2. chess screen -> back to chat (game keeps running)
   if (current) { closeChat(); return again(); }                              // 3. chat -> chat list
   if (Date.now() < exitArmed) { history.back(); return; }                    // 4. second back at the top really leaves
