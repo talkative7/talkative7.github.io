@@ -344,15 +344,6 @@ dialog[open]::backdrop{background:rgba(0,0,0,.5)}
 .chs-bwrap{position:relative;container-type:inline-size}
 #chsBoard{container-type:inline-size;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1/1;width:100%;border-radius:4px;overflow:hidden;user-select:none;touch-action:none;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:filter .6s}
 #chsBoard.drawn{filter:grayscale(.75) brightness(.92)}
-#specBoard{container-type:inline-size;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1/1;width:100%;border-radius:4px;overflow:hidden;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-#specBoard .csq{cursor:default}
-.hubbtns{display:flex;flex-direction:column;gap:8px}
-.hubbtns button{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);text-align:left;font-size:15px}
-.hubbtns button:hover,.tcard:hover{background:var(--hover)}
-.tcard{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}
-.tcard .note,.mrow .note{font-size:12.5px;color:var(--muted)}
-.mrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.mrow button{padding:5px 9px;font-size:12.5px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 #chsBoard.shake{animation:chsShk .5s}@keyframes chsShk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 .csq{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;cursor:pointer}
 .csq.l{background-color:#ebecd0}.csq.d{background-color:#739552}
@@ -414,6 +405,11 @@ dialog[open]::backdrop{background:rgba(0,0,0,.5)}
 @keyframes chsPls2{50%{box-shadow:0 0 0 7px rgba(0,168,132,.28)}}
 #acctDlg.gate{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;border-radius:0;overflow:auto;opacity:1;transform:none;transition:none;color-scheme:light;--bg:#ffffff;--panel:#ffffff;--text:#111b21;--muted:#667781;--line:#dfe5e7;--accent:#008069;background:#fff;color:var(--text)}
 #acctDlg.gate[open]{display:flex}#acctDlg.gate #acctBody{width:min(380px,100%);margin:auto}#acctDlg.gate::backdrop{background:#fff;transition:none}
+.tnb{padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font-size:13px}
+.tnb.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.tnb:disabled{opacity:.5;cursor:default}
+#tnDlg h3{margin:10px 0 4px}.tnround{margin:14px 0 4px;font-weight:700;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.hubbtns{display:flex;flex-direction:column;gap:8px}.hubbtns button{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);text-align:left;font-size:15px}.hubbtns button:hover{background:var(--hover)}
+#chsSpDlg .chs-ck{margin-left:auto;font-size:16px;padding:6px 10px;min-width:70px}
 </style>
 <script>
 (function(){
@@ -540,7 +536,7 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',functio
 <dialog id="devPanel">
   <div class="dphead"><h3>Developer panel</h3><span class="dpspacer"></span><button type="button" id="devOut">Log out</button><button type="button" id="devX" title="Close">✕</button></div>
   <div class="dptabs" id="devTabs">
-    <button type="button" data-t="overview">Overview</button><button type="button" data-t="reports">Reports</button><button type="button" data-t="bans">Bans</button><button type="button" data-t="games">Chess games</button>
+    <button type="button" data-t="overview">Overview</button><button type="button" data-t="reports">Reports</button><button type="button" data-t="bans">Bans</button><button type="button" data-t="games">Chess games</button><button type="button" data-t="tourneys">Tournaments</button>
     <button type="button" data-t="notice">Announcement</button><button type="button" data-t="switches">Switches</button><button type="button" data-t="publish">Publish</button>
   </div>
   <div id="devBody"></div>
@@ -752,7 +748,7 @@ function tickClock() {
   const c = document.getElementById('tClock'); if (!c) return;
   const d = new Date(trustedNow()), p = n => String(n).padStart(2, '0');
   c.firstChild.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
-  c.lastChild.textContent = p(d.getDate()) + ' ' + d.toLocaleString([], { month: 'short' }) + ' ' + d.getFullYear() + '';
+  c.lastChild.textContent = p(d.getDate()) + ' ' + d.toLocaleString([], { month: 'short' }) + ' ' + d.getFullYear();
   c.title = tSynced && fdb ? 'Synced with the server clock' : 'Using the last known server time';
 }
 setInterval(tickClock, 1000); document.addEventListener('DOMContentLoaded', tickClock);
@@ -1420,7 +1416,7 @@ function listenCfg() {               // users: receive announcements, bans and s
 function startMailbox() {
   if (!fdb || mailOn) return;
   mailOn = true;
-  publishDevKey(); fetchDevKey(); pushCfg(); listenCfg();
+  publishDevKey(); fetchDevKey(); pushCfg(); listenCfg(); try { CHESS.tnStart(); } catch (e) {}
   try {
     fdb.ref('mailbox/' + myId).on('child_added', takeMail, () => { mailOn = false; });
     fdb.ref('acks/' + myId).on('child_added', snap => {
@@ -2806,6 +2802,7 @@ async function gameView(body, key) {
   show();
 }
 
+function tabTourneys(body) { CHESS.tnDevTab(body); }
 function tabNotice(body) {
   const a = cfg.announce || { text: '', level: 'info', force: false };
   const txt = el('textarea', { rows: '3', maxlength: '500', placeholder: 'e.g. Maintenance tonight at 10 PM.' }); txt.value = a.text;
@@ -2841,7 +2838,7 @@ async function renderPanel() {
   const body = $('#devBody'); body.textContent = '';
   for (const b of $('#devTabs').children) b.classList.toggle('on', b.dataset.t === panel.tab);
   const reps = await getReports();
-  ({ overview: tabOverview, reports: tabReports, bans: tabBans, games: tabGames, notice: tabNotice, switches: tabSwitches, publish: tabPublish })[panel.tab](body, reps);
+  ({ overview: tabOverview, reports: tabReports, bans: tabBans, games: tabGames, tourneys: tabTourneys, notice: tabNotice, switches: tabSwitches, publish: tabPublish })[panel.tab](body, reps);
 }
 function openPanel() { $('#devPanel').showModal(); renderPanel(); }
 $('#devTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; panel.tab = b.dataset.t; if (b.dataset.t === 'games') { panel.game = null; } renderPanel(); });
@@ -2893,7 +2890,21 @@ const AVS = ["♟","♞","♝","♜","♞","♝","♜","♛","♛","♚"];
 const LV = [{s:0,d:1,t:50,f:0},{s:2,d:1,t:80,f:1},{s:4,d:2,t:120,f:1},{s:6,d:3,t:200,f:2},{s:8,d:4,t:300,f:2},{s:10,d:6,t:500,f:2},{s:13,d:8,t:700,f:3},{s:15,d:10,t:900,f:3},{s:18,d:13,t:1200,f:3},{s:20,d:20,t:1800,f:3}];
 const PC = {p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚"};
 const TCS = [["0","No clock"],["60+0","1 min"],["180+0","3 min"],["180+2","3 | 2"],["300+0","5 min"],["600+0","10 min"],["900+10","15 | 10"],["1800+0","30 min"]];
-const tcLabel = s => (TCS.find(x => x[0] === s) || TCS[0])[1];
+const tcLabel = s => { const f = TCS.find(x => x[0] === s); if (f) return f[1]; const t = parseTc(s); if (!t) return TCS[0][1]; const b = t.base / 1000; return (b % 60 ? b + ' s' : b / 60) + ' | ' + t.inc; };
+// "Custom…" choice for a time-control <select>: minutes + increment per move (seconds); get() returns "seconds+increment"
+function tcWithCustom(sel) {
+  sel.add(new Option('Custom…', 'custom'));
+  const num = (v, mx) => el('input', { type: 'number', min: '0', max: String(mx), value: String(v), style: 'width:72px' });
+  const m = num(10, 120), i = num(0, 60);
+  const wrap = el('div', { class: 'full', style: 'display:none;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0' }, document.createTextNode('Minutes'), m, document.createTextNode('+ seconds per move'), i);
+  const sync = () => { wrap.style.display = sel.value === 'custom' ? 'flex' : 'none'; };
+  sel.addEventListener('change', sync);
+  return { wrap, sync, get() {
+    if (sel.value !== 'custom') return sel.value;
+    const mins = Math.min(120, Math.max(1, Math.round(+m.value || 0))), inc = Math.min(60, Math.max(0, Math.round(+i.value || 0)));
+    return mins * 60 + '+' + inc;
+  } };
+}
 const parseTc = s => { const p = String(s).split('+').map(Number); return p[0] > 0 && p[0] <= 7200 ? { base: p[0] * 1000, inc: Math.min(p[1] || 0, 180) } : null; };
 const okTc = s => /^(0|\d{1,4}\+\d{1,3})$/.test(String(s));
 let cg = null, inv = null, dlgMode = null, lastPtr = 0, tt = null;
@@ -2951,10 +2962,11 @@ document.body.insertAdjacentHTML('beforeend',
 '<div id="chsOffer" hidden><span></span><button type="button" class="rbtn accept" id="chsOfA">Accept</button><button type="button" class="rbtn decline" id="chsOfD">Decline</button></div><div id="chsStatus"></div><div id="chsMoves"></div></div></div></div>' +
 '<div id="chsInv" hidden><div class="t" id="chsInvT"></div><div class="b"><button type="button" class="rbtn decline" id="chsInvN">Decline</button><button type="button" class="rbtn accept" id="chsInvY">Accept</button></div></div>' +
 '<button type="button" id="chsPill" hidden></button>' +
-'<dialog id="chsDlg"><h3 id="chsDT"></h3><div id="chsLvlRow"><label for="chsLvl">Bot</label><select id="chsLvl"></select></div><label for="chsTc">Time control</label><select id="chsTc"></select><label for="chsSide">You play as</label><select id="chsSide"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select><button type="button" id="chsHist" style="margin-top:12px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer">📜 My old games</button><div class="btns"><button type="button" id="chsDC">Cancel</button><button type="button" id="chsDG" class="primary"></button></div></dialog>');
+'<dialog id="chsDlg"><h3 id="chsDT"></h3><div id="chsLvlRow"><label for="chsLvl">Bot</label><select id="chsLvl"></select></div><label for="chsTc">Time control</label><select id="chsTc"></select><label for="chsSide">You play as</label><select id="chsSide"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select><button type="button" id="chsHist" style="margin-top:12px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer">📜 My old games</button><button type="button" id="chsTn" style="margin:12px 0 0 6px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer">🏆 Open tournaments</button><button type="button" id="chsWatch" style="margin:12px 0 0 6px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer">👁 Watch friends</button><div class="btns"><button type="button" id="chsDC">Cancel</button><button type="button" id="chsDG" class="primary"></button></div></dialog>');
 const board = q('#chsBoard'), ov = q('#chsOv');
 BOTS.forEach((b, i) => q('#chsLvl').add(new Option('Level ' + (i + 1) + ' – ' + b + ' (' + LNAMES[i] + ')', i)));
 TCS.forEach(t => q('#chsTc').add(new Option(t[1], t[0])));
+const chsCust = tcWithCustom(q('#chsTc')); q('#chsTc').after(chsCust.wrap);
 
 /* sending */
 function send(pid, msg) {
@@ -2963,7 +2975,7 @@ function send(pid, msg) {
   if (c && c.open) { try { c.send(msg); return Promise.resolve(true); } catch (e) {} }
   return connectTo(pid).then(cn => { cn.send(msg); return true; }).catch(() => false);
 }
-const nameFor = pid => { const c = chats.get(pid); return (c && c.name) || fmtId(pid); };
+const nameFor = pid => { const c = chats.get(pid); return (c && c.name) || TN.names.get(pid) || fmtId(pid); };
 
 /* games */
 function mkGame(o) {
@@ -2975,11 +2987,11 @@ function startBot(lvl, side, tcs) {
   cg = mkGame({ mode: 'bot', opp: BOTS[lvl], lvl, setup: { lvl, side, tcs }, me: side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : side, tcs });
   openOv(); playS('start'); if (cg.me === 'b') botTurn();
 }
-function startNet(pid, gid, me, tcs, tid, rnd) {
+function startNet(pid, gid, me, tcs, tn) {
   unlock();
-  cg = mkGame({ mode: 'net', pid, gid, opp: nameFor(pid), me, tcs, tid, rnd, specs: new Set() });
+  cg = mkGame({ mode: 'net', pid, gid, opp: nameFor(pid), me, tcs, tn: tn || null });
+  if (tn) TN.ready.delete(tnKey(tn));
   openOv(); playS('start');
-  sendSpecs(cg);
 }
 function openOv() { q('#chs').hidden = false; q('#chsPill').hidden = true; hideOv(); render(); }
 function minimize() { if (!cg) { q('#chs').hidden = true; return; } if (cg.ended) { closeGame(); return; } q('#chs').hidden = true; updatePill(); }
@@ -3025,8 +3037,8 @@ function findKing(g, c) { const B = g.board(); for (let r = 0; r < 8; r++) for (
 function strips() {
   const G = cg, top = q('#chsTop'), bot = q('#chsBot'); top.textContent = ''; bot.textContent = '';
   const c = G.mode === 'net' ? chats.get(G.pid) : null;
-  if (c) top.append(avatar(c, 'sm')); else top.append(el('div', { class: 'chs-av', text: AVS[G.lvl] + '\uFE0E' }));
-  top.append(el('div', {}, document.createTextNode(G.opp), el('small', { text: G.mode === 'bot' ? 'Level ' + (G.lvl + 1) + ' · ' + LNAMES[G.lvl] : 'Friend · ' + (G.me === 'w' ? 'Black' : 'White') })), el('span', { class: 'chs-ck', id: 'chsCkT' }));
+  if (c) top.append(avatar(c, 'sm')); else top.append(el('div', { class: 'chs-av', text: (AVS[G.lvl] || '♟') + '\uFE0E' }));
+  top.append(el('div', {}, document.createTextNode(G.opp), el('small', { text: G.mode === 'bot' ? 'Level ' + (G.lvl + 1) + ' · ' + LNAMES[G.lvl] : (G.tn ? 'Tournament · ' : 'Friend · ') + (G.me === 'w' ? 'Black' : 'White') })), el('span', { class: 'chs-ck', id: 'chsCkT' }));
   const mc = chats.get(myId);
   if (mc) bot.append(avatar(mc, 'sm')); else bot.append(el('div', { class: 'chs-av', text: '♟\uFE0E' }));
   bot.append(el('div', {}, document.createTextNode('You'), el('small', { text: G.me === 'w' ? 'White' : 'Black' })), el('span', { class: 'chs-ck', id: 'chsCkB' }));
@@ -3058,7 +3070,7 @@ function render() {
   q('#chsDraw').hidden = !(G.mode === 'net' && !G.ended && h >= 2 && !G.myOffer);
   q('#chsResign').hidden = G.ended || (G.mode === 'net' && h < 2);
   q('#chsOffer').hidden = !(G.offerIn && !G.ended); q('#chsOffer span').textContent = G.opp + ' offers a draw';
-  setStatus(); drawClocks(); updatePill();
+  setStatus(); drawClocks(); updatePill(); specSync(G);
 }
 function setStatus() {
   const G = cg; if (!G) return; const g = G.g; let s;
@@ -3106,7 +3118,7 @@ function play(from, to, anim, pr) {
   G.last = { from: r.from, to: r.to }; G.sel = null; G.targets = []; G.offerIn = false;
   clk(r); render();
   if (anim) animate(r); else snd(r);
-  if (G.mode === 'net') send(G.pid, { a: 'mv', gid: G.gid, f: r.from, o: r.to, p: r.promotion || '', n: g.history().length, c: Math.round(G.clocks[G.me]) }); sendSpecs(G);
+  if (G.mode === 'net') send(G.pid, { a: 'mv', gid: G.gid, f: r.from, o: r.to, p: r.promotion || '', n: g.history().length, c: Math.round(G.clocks[G.me]) });
   if (!checkEnd() && G.mode === 'bot') botTurn();
 }
 function botTurn() {
@@ -3163,9 +3175,7 @@ function endGame(t, loser) {
   else { const T = { stalemate: ['Stalemate', "No legal moves – it's a draw"], repeat: ['Draw', 'Threefold repetition'], fifty: ['Draw', 'Fifty-move rule'], insufficient: ['Draw', 'Insufficient material'], agree: ['Draw', 'Agreed by both players'], timedraw: ['Draw', 'Timeout vs insufficient material'], abort: ['Game aborted', 'No result'] }; title = T[t][0]; sub = T[t][1]; }
   G.endMsg = title + ' – ' + sub; render();
   record(G, t, loser);
-  tourReport(G, t, loser);
-  sendSpecs(G);
-  if (G.mode === 'net') logCall(G.pid, '♟ Chess vs ' + B + ' · ' + title + ' – ' + sub.replace(/ 🎉/, ''), 'me', true).catch(() => {});
+  if (G.mode === 'net' && !G.tn) logCall(G.pid, '♟ Chess vs ' + B + ' · ' + title + ' – ' + sub.replace(/ 🎉/, ''), 'me', true).catch(() => {});
   const kp = c => { const s = findKing(G.g, c); return s && board.querySelector('[data-sq="' + s + '"] .cpc'); };
   setTimeout(() => {
     if (cg !== G) return; playS('end');
@@ -3177,7 +3187,7 @@ function endGame(t, loser) {
     const again = G.mode === 'bot' ? 'Play again' : 'Rematch';
     ov.innerHTML = '<div class="chs-res"><div class="chs-ic">' + IC[t] + '</div><h2>' + title + '</h2><p>' + sub + '</p><div class="chs-rb"><button class="primary" id="chsAgain">' + again + '</button><button id="chsClose">View board</button></div></div>';
     q('#chsAgain').onclick = () => { if (G.mode === 'bot') { hideOv(); startBot(G.setup.lvl, G.setup.side, G.setup.tcs); } else { challenge(G.pid, G.tcs, G.me === 'w' ? 'b' : 'w'); } };
-    if ((G.mode === 'net' && isDevPeer(G.pid)) || G.tid) q('#chsAgain').style.display = 'none';   // only the developer can ask for a rematch
+    if (G.mode === 'net' && (isDevPeer(G.pid) || G.tn)) q('#chsAgain').style.display = 'none';   // only the developer can ask for a rematch
     q('#chsClose').onclick = () => { ov.innerHTML = ''; };
     if (win) { const cs = ['#f44336', '#ffc107', '#4caf50', '#2196f3', '#e91e63', '#ffffff']; for (let i = 0; i < 44; i++) ov.append(el('span', { class: 'chs-cf', style: 'left:' + Math.random() * 100 + '%;background:' + cs[i % 6] + ';animation-delay:' + Math.random() * .7 + 's;animation-duration:' + (1.6 + Math.random() * 1.4) + 's' })); }
   }, t === 'mate' ? 1000 : 800);
@@ -3191,6 +3201,7 @@ function record(G, t, loser) {
     tc: G.tcs, t0: G.t0, t1: Date.now(), end: t, win, mv: G.g.history({ verbose: true }).slice(0, 600).map(m => m.from + m.to + (m.promotion || '')) };
   saveMyGame(rec);
   logGame(rec);
+  if (G.tn) tnReport(G, win);
 }
 window.addEventListener('pagehide', () => { const G = cg; if (G && !G.ended && G.g.history().length) record(G, 'left'); });   // closed mid-game: sent next time
 const chessBlock = pid => {
@@ -3222,14 +3233,16 @@ async function challenge(pid, tcs, col) {
   logCall(pid, '♟ You invited ' + name + ' to a chess game · ' + tcLabel(tcs), 'me', true).catch(() => {});
 }
 function onInvite(pid, d) {
-  const c = chats.get(pid);
-  if (!c || c.request || c.group || DEV_MODE) return;   // the developer ignores chess requests; users may receive them from the developer
+  const c = chats.get(pid), tnv = tnValidInvite(pid, d);
+  if (!tnv && (!c || c.request || c.group || DEV_MODE)) return;   // the developer ignores chess requests; users may receive them from the developer
   const gid = String(d.gid || '').slice(0, 40), tcs = okTc(d.tc) ? String(d.tc) : '0', host = d.host === 'b' ? 'b' : 'w';
   if (!gid) return;
   if (amChessBanned() || chessBanned.has(pid)) { send(pid, { a: 'dec', gid, ban: true }); return; }
   if ((cg && !cg.ended) || inv) { send(pid, { a: 'dec', gid, busy: true }); return; }
-  inv = { dir: 'in', pid, gid, tc: tcs, host };
+  if (tnv && TN.ready.has(tnKey(tnv))) { send(pid, { a: 'acc', gid }); startNet(pid, gid, 'b', tcs, tnv); return; }
+  inv = { dir: 'in', pid, gid, tc: tcs, host, tn: tnv };
   const my = inv, name = nameFor(pid);
+  if (tnv) { showInv('🏆 Tournament game: ' + name + ' · ' + tcLabel(tcs) + ' · you play Black', 'in'); inv.to = setTimeout(() => { if (inv === my) { send(pid, { a: 'dec', gid }); clearInv(); } }, 60000); beep(); return; }
   showInv(name + ' challenges you to chess · ' + tcLabel(tcs) + ' · you play ' + (host === 'w' ? 'Black' : 'White'), 'in');
   inv.to = setTimeout(() => { if (inv === my) { send(pid, { a: 'dec', gid }); clearInv(); } }, 60000);
   logCall(pid, '♟ ' + name + ' invited you to a chess game · ' + tcLabel(tcs), 'them').catch(() => {});
@@ -3239,9 +3252,14 @@ function onInvite(pid, d) {
 /* incoming chess messages */
 function onData(pid, d) {
   const gid = String(d.gid || '').slice(0, 40);
-  if (TA.has(d.a) && tourMsg(pid, d, gid)) return;
   if (d.a === 'inv') return onInvite(pid, d);
-  if (d.a === 'acc') { if (inv && inv.dir === 'out' && inv.gid === gid && inv.pid === pid) { const i = inv; clearInv(); startNet(pid, gid, i.host, i.tc); } return; }
+  if (d.a === 'lq') { const G = cg, c = chats.get(pid), me = myName || 'Player'; if (c && !c.group && !c.request && !isDevPeer(pid) && !blocked.has(pid) && G && !G.ended) send(pid, { a: 'lr', w: G.me === 'w' ? me : G.opp, b: G.me === 'b' ? me : G.opp, tcs: G.tcs, tour: !!G.tn }); return; }
+  if (d.a === 'lr') { const c = chats.get(pid); if (c && !c.group && !c.request) { liveRows.set(pid, { w: String(d.w || '?').slice(0, 40), b: String(d.b || '?').slice(0, 40), tcs: String(d.tcs || '0'), tour: !!d.tour }); if (wDlg.open) drawWatch(); } return; }
+  if (d.a === 'spec') return specRequest(pid);
+  if (d.a === 'unspec') { if (cg && cg.specs) cg.specs.delete(pid); return; }
+  if (d.a === 'sp') return specOnState(pid, d);
+  if (d.a === 'spn') return specOnNone(pid, d);
+  if (d.a === 'acc') { if (inv && inv.dir === 'out' && inv.gid === gid && inv.pid === pid) { const i = inv; clearInv(); startNet(pid, gid, i.host, i.tc, i.tn); } return; }
   if (d.a === 'dec') { if (inv && inv.dir === 'out' && inv.gid === gid && inv.pid === pid) { clearInv(); toast(nameFor(pid) + (d.ban ? ' can’t play chess with friends right now' : d.busy ? ' is busy right now' : ' declined the game')); } return; }
   if (d.a === 'can') { if (inv && inv.dir === 'in' && inv.gid === gid && inv.pid === pid) clearInv(); return; }
   const G = cg; if (!G || G.mode !== 'net' || G.pid !== pid || G.gid !== gid) return;
@@ -3252,7 +3270,7 @@ function onData(pid, d) {
       const r = g.move({ from: String(d.f), to: String(d.o), promotion: d.p ? String(d.p) : 'q' });
       if (!r) { send(pid, { a: 'st', gid, n: g.history().length, mv: g.history({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')), c: G.clocks }); return; }
       G.last = { from: r.from, to: r.to }; G.sel = null; G.targets = []; G.myOffer = false;
-      clk(r, +d.c); render(); animate(r); sendSpecs(G);
+      clk(r, +d.c); render(); animate(r);
       if (!checkEnd()) runPm(G);
       break;
     }
@@ -3268,7 +3286,7 @@ function onData(pid, d) {
       if (have.some((m, i) => m !== d.mv[i])) return;
       let last = null;
       for (let i = have.length; i < d.mv.length && i < 600; i++) { const s = String(d.mv[i]); const r = g.move({ from: s.slice(0, 2), to: s.slice(2, 4), promotion: s[4] || 'q' }); if (!r) break; last = r; }
-      if (last) { G.last = { from: last.from, to: last.to }; if (d.c && isFinite(d.c.w) && isFinite(d.c.b)) G.clocks = { w: +d.c.w, b: +d.c.b }; G.lastT = performance.now(); render(); if (!checkEnd()) runPm(G); sendSpecs(G); }
+      if (last) { G.last = { from: last.from, to: last.to }; if (d.c && isFinite(d.c.w) && isFinite(d.c.b)) G.clocks = { w: +d.c.w, b: +d.c.b }; G.lastT = performance.now(); render(); if (!checkEnd()) runPm(G); }
       break;
     }
   }
@@ -3389,12 +3407,14 @@ function histView(gid) {
   show();
 }
 q('#chsHist').onclick = () => { q('#chsDlg').close(); openHist(); };
+q('#chsTn').onclick = () => { q('#chsDlg').close(); openTn(); };
+q('#chsWatch').onclick = () => { q('#chsDlg').close(); openWatch(); };
 q('#chsDC').onclick = () => q('#chsDlg').close();
 q('#chsDG').onclick = () => {
-  const tcs = q('#chsTc').value, side = q('#chsSide').value, d = dlgMode; q('#chsDlg').close(); unlock();
+  const tcs = chsCust.get(), side = q('#chsSide').value, d = dlgMode; q('#chsDlg').close(); unlock();
   if (d.mode === 'bot') startBot(+q('#chsLvl').value, side, tcs); else challenge(d.pid, tcs, side);
 };
-q('#chsInvY').onclick = () => { const i = inv; if (!i || i.dir !== 'in') return; if (chessBlock(i.pid)) { clearInv(); send(i.pid, { a: 'dec', gid: i.gid, ban: true }); return; } clearInv(); unlock(); send(i.pid, { a: 'acc', gid: i.gid }); startNet(i.pid, i.gid, i.host === 'w' ? 'b' : 'w', i.tc); };
+q('#chsInvY').onclick = () => { const i = inv; if (!i || i.dir !== 'in') return; if (chessBlock(i.pid)) { clearInv(); send(i.pid, { a: 'dec', gid: i.gid, ban: true }); return; } clearInv(); unlock(); send(i.pid, { a: 'acc', gid: i.gid }); startNet(i.pid, i.gid, i.host === 'w' ? 'b' : 'w', i.tc, i.tn); };
 q('#chsInvN').onclick = () => { const i = inv; if (!i) return; clearInv(); send(i.pid, { a: i.dir === 'in' ? 'dec' : 'can', gid: i.gid }); };
 q('#chsMin').onclick = minimize;
 q('#chsPill').onclick = () => { if (cg) openOv(); };
@@ -3439,391 +3459,358 @@ board.addEventListener('pointerdown', e => {
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up, { once: true }); window.addEventListener('pointercancel', up, { once: true });
 });
-
-q('#btnChess').addEventListener('click', () => { if (current) openDialog('net', current); });
-
-/* ---------- chess hub, tournaments (run by the developer) and watching live games ---------- */
-document.body.insertAdjacentHTML('beforeend',
-'<dialog id="chsHub"><h3>♟ Chess</h3><div class="hubbtns"><button type="button" id="hubBot">🤖 Play vs a bot</button><button type="button" id="hubTour">🏆 Open tournaments</button><button type="button" id="hubLive">👁 Live games of friends</button><button type="button" id="hubOld">📜 My old games</button></div><div class="btns"><button type="button" id="hubClose">Close</button></div></dialog>' +
-'<dialog id="tourDlg" style="width:min(560px,94vw);max-height:90vh;overflow:auto"><div id="tourBody"></div></dialog>' +
-'<dialog id="liveDlg" style="width:min(440px,94vw)"><h3>👁 Live games of friends</h3><div id="liveBody"></div><div class="btns"><button type="button" id="liveRef">Refresh</button><button type="button" id="liveClose">Close</button></div></dialog>' +
-'<dialog id="specDlg" style="width:min(460px,94vw)"><h3 id="specT">👁 Watching</h3><div id="specBoard"></div><div class="note" id="specSt" style="margin-top:8px"></div><div id="specMoves" style="font-size:13px;color:var(--muted);margin-top:6px;max-height:90px;overflow:auto"></div><div class="btns"><button type="button" id="specClose">Close</button></div></dialog>');
-
-const TA = new Set(['tlist', 'tlisted', 'tsnap', 'tjoin', 'tjoinfail', 'tleave', 'tpair', 'tok', 'tinv', 'tdec', 'acc', 'tres', 'tfail', 'lq', 'lr', 'spw', 'spok', 'spno', 'sst', 'spx']);
-// send to a player; the developer's own seat is handled locally, without the network
-const tsend = (pid, msg) => (pid === myId ? onData(myId, msg) : send(pid, msg));
-const tfromDev = pid => (DEV_MODE && pid === myId) || isDevPeer(pid);
-const tcanSee = pid => !!pid && (pid === DEV_ID || !!(chats.get(pid) && !chats.get(pid).request && !chats.get(pid).group));
-const tById = id => TS.tours.find(t => t.id === id);
-const tHasGid = gid => TS.tours.some(t => t.matches.some(m => m.gid === gid));
-
-let TS = { tours: [], subs: [] };   // developer's tournaments (kept in this browser)
-if (DEV_MODE) { try { const o = JSON.parse(ls.get('pc_tours', '{}')) || {}; TS = { tours: Array.isArray(o.tours) ? o.tours : [], subs: Array.isArray(o.subs) ? o.subs : [] }; } catch (e) {} }
-const saveTours = () => { if (DEV_MODE) ls.set('pc_tours', JSON.stringify(TS)); };
-const tCache = new Map();      // users: the developer's public snapshots of tournaments
-const tPend = new Map();       // gid -> this seat's pairing, until its game starts
-const specState = new Map();   // gid -> what we know about a game we are watching
-const liveRows = new Map();    // pid -> live games that friend is playing right now
-const SPEC = { gid: null, pid: null };
-const TOUR = { view: null };   // null = list, 'new' = create form, otherwise a tournament id
-let liveMsg = '', liveT = null;
-
-const tnm = (t, id) => { const e = t.entrants.find(x => x.id === id); return e ? e.name : fmtId(id); };
-const tScore = (t, id) => { let s = 0; for (const m of t.matches) { if (!m.res) continue; if (m.res === 'd') { if (m.w === id || m.b === id) s += .5; } else if ((m.res === 'w' && m.w === id) || (m.res === 'b' && m.b === id)) s += 1; } return s; };
-const snapOf = t => ({ id: t.id, name: t.name, tcs: t.tcs, rounds: t.rounds, round: t.round, status: t.status,
-  entrants: t.entrants.map(e => ({ id: e.id, name: e.name, score: tScore(t, e.id) })),
-  matches: t.matches.map(m => ({ rnd: m.rnd, gid: m.gid, w: m.w, b: m.b, res: m.res || null, fail: !!m.fail, conflict: !!m.conflict, wn: tnm(t, m.w), bn: tnm(t, m.b) })) });
-const tStatusTxt = s => s.status === 'open' ? 'Open · ' + s.entrants.length + ' joined' : s.status === 'running' ? 'Round ' + s.round + ' of ' + s.rounds : 'Finished';
-function addSub(pid) { if (pid !== myId && !TS.subs.includes(pid)) { TS.subs.push(pid); saveTours(); } }
-function pushTour(t) { saveTours(); const s = snapOf(t); TS.subs.forEach(p => { if (p !== myId) tsend(p, { a: 'tsnap', snap: s }); }); renderTourDlg(); }
-function pushDeleted(id) { saveTours(); TS.subs.forEach(p => { if (p !== myId) tsend(p, { a: 'tsnap', snap: { id, deleted: true } }); }); renderTourDlg(); }
-
-/* developer: pairings and rounds */
-function tPairUp(ids, met) {
-  let best = null, worst = Infinity;
-  for (let k = 0; k < 300 && worst > 0; k++) {
-    const a = ids.slice();
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
-    const pairs = []; let rep = 0;
-    for (let i = 0; i < a.length; i += 2) { pairs.push([a[i], a[i + 1]]); if ((met[a[i]] || []).includes(a[i + 1])) rep++; }
-    if (rep < worst) { worst = rep; best = pairs; }
-  }
-  return best;
-}
-const notifyP = (t, pid, msg) => Promise.resolve(tsend(pid, msg)).then(ok => { if (ok === false) toast(tnm(t, pid) + ' could not be reached – set the result yourself when the game is over'); });
-function tRound(t) {
-  const ids = t.entrants.map(e => e.id).filter(id => !chessBanned.has(id));
-  if (ids.length < 2 || ids.length % 2) return 'Round ' + (t.round + 1) + ' needs an even number of players (now ' + ids.length + ')';
-  const met = {};
-  for (const m of t.matches) { (met[m.w] = met[m.w] || []).push(m.b); (met[m.b] = met[m.b] || []).push(m.w); }
-  t.round++; t.status = 'running';
-  for (const [x, y] of tPairUp(ids, met)) {
-    const w = Math.random() < .5 ? x : y, b = w === x ? y : x, gid = uid();
-    t.matches.push({ rnd: t.round, gid, w, b, res: null, rep: {} });
-    const base = { tid: t.id, tname: t.name, rnd: t.round, gid, tcs: t.tcs };
-    notifyP(t, w, Object.assign({ a: 'tpair', col: 'w', opp: b, oppName: tnm(t, b) }, base));
-    notifyP(t, b, Object.assign({ a: 'tpair', col: 'b', opp: w, oppName: tnm(t, w) }, base));
-  }
-  return null;
-}
-function tStart(t) {
-  if (t.status !== 'open') return 'It has already started';
-  const n = t.entrants.length;
-  if (n < 2 || n % 2) return 'Start needs an even number of players (now ' + n + ')';
-  t.status = 'running';
-  const err = tRound(t);
-  if (err) t.status = 'open';
-  return err;
-}
-function tNext(t) {
-  if (t.status !== 'running') return 'The tournament is not running';
-  if (t.round && t.matches.some(m => m.rnd === t.round && !m.res)) return 'Finish or set every result of round ' + t.round + ' first';
-  if (t.round >= t.rounds) { t.status = 'done'; return null; }
-  return tRound(t);
-}
-function tAfter(t) {
-  if (t.status === 'running' && t.round >= t.rounds && t.matches.filter(m => m.rnd === t.round).every(m => m.res)) t.status = 'done';
-  pushTour(t);
-}
-function devStart(id) { const t = tById(id); if (!t) return; const err = tStart(t); if (err) toast(err); pushTour(t); }
-function devNext(id) { const t = tById(id); if (!t) return; const err = tNext(t); if (err) toast(err); pushTour(t); }
-function devFinish(id) { const t = tById(id); if (!t) return; t.status = 'done'; pushTour(t); }
-function devDelete(id) { if (!confirm('Delete this tournament? Everyone will stop seeing it. Games already being played carry on.')) return; TS.tours = TS.tours.filter(t => t.id !== id); TOUR.view = null; pushDeleted(id); }
-function devSet(id, gid, res) { const t = tById(id), m = t && t.matches.find(x => x.gid === gid); if (!m) return; m.res = res; m.conflict = false; m.fail = false; tAfter(t); }
-function tourCreate() {
-  const name = (q('#tName').value || '').trim().slice(0, 60) || 'Tournament';
-  const t = { id: uid().slice(0, 16), name, tcs: okTc(q('#tTc').value) ? q('#tTc').value : '0', rounds: Math.min(9, Math.max(1, +q('#tRounds').value || 3)), round: 0, status: 'open', devPlays: q('#tPlay').checked, entrants: [], matches: [], created: Date.now() };
-  if (t.devPlays) t.entrants.push({ id: myId, name: myName || 'Developer' });
-  TS.tours.unshift(t); TOUR.view = t.id; pushTour(t);
-}
-
-/* a finished tournament game: both players report, the developer keeps the result */
-function tourReport(G, t, loser) {
-  if (!G.tid || !DEV_ID) return;
-  let res = null;
-  if (['mate', 'time', 'resign'].includes(t)) res = loser === 'w' ? 'b' : 'w';
-  else if (['stalemate', 'repeat', 'fifty', 'insufficient', 'agree', 'timedraw'].includes(t)) res = 'd';
-  tsend(DEV_ID, res ? { a: 'tres', tid: G.tid, gid: G.gid, res } : { a: 'tfail', tid: G.tid, gid: G.gid });
-}
-
-/* incoming tournament and live-game messages; returns true when handled */
-function tourMsg(pid, d, gid) {
-  const tid = String(d.tid || '').slice(0, 40);
-  const reply = msg => { tsend(pid, msg); return true; };
-  switch (d.a) {
-    case 'tlist':
-      if (DEV_MODE) { addSub(pid); reply({ a: 'tlisted', list: TS.tours.map(snapOf) }); }
-      return true;
-    case 'tlisted':
-      if (tfromDev(pid)) { tCache.clear(); (Array.isArray(d.list) ? d.list : []).forEach(s => { if (s && s.id) tCache.set(String(s.id).slice(0, 40), s); }); renderTourDlg(); }
-      return true;
-    case 'tsnap':
-      if (tfromDev(pid) && d.snap && d.snap.id) { const id = String(d.snap.id).slice(0, 40); if (d.snap.deleted) tCache.delete(id); else tCache.set(id, d.snap); renderTourDlg(); }
-      return true;
-    case 'tjoinfail':
-      if (tfromDev(pid)) toast(String(d.why || 'You could not join').slice(0, 120));
-      return true;
-    case 'tjoin': {
-      if (!DEV_MODE) return true;
-      const t = tById(tid), name = String(d.name || '').slice(0, 40) || fmtId(pid);
-      if (!t) return reply({ a: 'tjoinfail', why: 'That tournament no longer exists' });
-      if (t.entrants.some(e => e.id === pid)) return reply({ a: 'tsnap', snap: snapOf(t) });
-      if (t.status !== 'open') return reply({ a: 'tjoinfail', why: 'This tournament has already started' });
-      if (chessBanned.has(pid)) return reply({ a: 'tjoinfail', why: 'You can’t play chess with friends right now' });
-      t.entrants.push({ id: pid, name }); addSub(pid); pushTour(t);
-      return true;
-    }
-    case 'tleave':
-      if (DEV_MODE) { const t = tById(tid); if (t && t.status === 'open') { t.entrants = t.entrants.filter(e => e.id !== pid); pushTour(t); } }
-      return true;
-    case 'tpair': {
-      if (!tfromDev(pid)) return true;
-      const info = { tid, tname: String(d.tname || '').slice(0, 80), rnd: d.rnd | 0, col: d.col === 'b' ? 'b' : 'w', opp: String(d.opp || ''), oppName: String(d.oppName || '').slice(0, 40), tcs: okTc(d.tcs) ? String(d.tcs) : '0' };
-      if (!gid || !ID_RE.test(info.opp)) return true;
-      if (cg && !cg.ended) { toast('A tournament game is waiting, but you are already playing'); reply({ a: 'tfail', tid, gid }); return true; }
-      tPend.set(gid, info);
-      setTimeout(() => { if (tPend.get(gid) === info) { tPend.delete(gid); tsend(DEV_ID, { a: 'tfail', tid, gid }); renderTourDlg(); } }, 90000);
-      toast('Tournament round ' + info.rnd + ': you play ' + (info.oppName || 'your opponent') + ' as ' + (info.col === 'w' ? 'White' : 'Black'));
-      if (info.col === 'b') tsend(info.opp, { a: 'tok', gid });   // Black says "ready"; White then sends the invite
-      renderTourDlg();
-      return true;
-    }
-    case 'tok': {
-      const p = tPend.get(gid);
-      if (p && p.col === 'w' && p.opp === pid && !(cg && !cg.ended)) tsend(pid, { a: 'tinv', gid, tid: p.tid });
-      return true;
-    }
-    case 'tinv': {
-      const p = tPend.get(gid);
-      if (!p || p.col !== 'b' || p.opp !== pid) return reply({ a: 'tdec', gid });
-      if (chessBlock(pid)) { tPend.delete(gid); return reply({ a: 'tdec', gid }); }
-      if (cg && !cg.ended) return reply({ a: 'tdec', gid, busy: true });
-      tPend.delete(gid); unlock(); tsend(pid, { a: 'acc', gid });
-      startNet(pid, gid, 'b', p.tcs, p.tid, p.rnd); renderTourDlg();
-      return true;
-    }
-    case 'acc': {
-      const p = tPend.get(gid);
-      if (!p || p.col !== 'w' || p.opp !== pid) return false;   // not a tournament game: the normal invite path handles it
-      tPend.delete(gid); unlock(); startNet(pid, gid, 'w', p.tcs, p.tid, p.rnd); renderTourDlg();
-      return true;
-    }
-    case 'tdec': {
-      const p = tPend.get(gid);
-      if (p) { tPend.delete(gid); tsend(DEV_ID, { a: 'tfail', tid: p.tid, gid }); toast(p.oppName + (d.busy ? ' is busy right now' : ' could not start the game')); renderTourDlg(); }
-      return true;
-    }
-    case 'tres': {
-      if (!DEV_MODE) return true;
-      const t = tById(tid), m = t && t.matches.find(x => x.gid === gid);
-      if (!m || m.res || (pid !== m.w && pid !== m.b) || !['w', 'b', 'd'].includes(d.res)) return true;
-      m.rep = m.rep || {}; m.rep[pid] = d.res;
-      const v = Object.values(m.rep);
-      if (v.length === 2) { if (v[0] === v[1]) m.res = v[0]; else m.conflict = true; }
-      tAfter(t);
-      return true;
-    }
-    case 'tfail': {
-      if (!DEV_MODE) return true;
-      const t = tById(tid), m = t && t.matches.find(x => x.gid === gid);
-      if (m && !m.res && (pid === m.w || pid === m.b)) { m.fail = true; tAfter(t); }
-      return true;
-    }
-    case 'lq': {
-      if (!tcanSee(pid)) return true;
-      const G = cg, me = myName || (DEV_MODE ? 'Developer' : 'Player');
-      return reply({ a: 'lr', games: G && G.mode === 'net' && !G.ended ? [{ gid: G.gid, w: G.me === 'w' ? me : G.opp, b: G.me === 'b' ? me : G.opp, tcs: G.tcs, tour: !!G.tid }] : [] });
-    }
-    case 'lr': {
-      if (!tcanSee(pid)) return true;
-      const games = (Array.isArray(d.games) ? d.games : []).filter(g => g && g.gid).slice(0, 3).map(g => ({ gid: String(g.gid).slice(0, 40), w: String(g.w || '?').slice(0, 40), b: String(g.b || '?').slice(0, 40), tcs: okTc(g.tcs) ? String(g.tcs) : '0', tour: !!g.tour }));
-      if (games.length) liveRows.set(pid, games); else liveRows.delete(pid);
-      liveRender();
-      return true;
-    }
-    case 'spw': {
-      const G = cg;
-      if (!G || G.mode !== 'net' || G.ended || G.gid !== gid || pid === myId || !tcanSee(pid)) return reply({ a: 'spno', gid });
-      (G.specs = G.specs || new Set()).add(pid);
-      return reply(Object.assign({ a: 'spok' }, gameInfo(G)));
-    }
-    case 'spok':
-      if (tcanSee(pid)) specAdd(pid, d, true);
-      return true;
-    case 'spno':
-      toast('Only friends can watch this game, and only while they are online');
-      return true;
-    case 'sst':
-      if (specState.has(gid) || (DEV_MODE && tHasGid(gid))) specAdd(pid, d, false);
-      return true;
-    case 'spx':
-      if (cg && cg.gid === gid && cg.specs) cg.specs.delete(pid);
-      return true;
-  }
-  return false;
-}
-
-/* the moves of a game, for anyone watching it */
-function gameInfo(G) {
-  const me = myName || (DEV_MODE ? 'Developer' : 'Player');
-  return { gid: G.gid, tcs: G.tcs, w: G.me === 'w' ? me : G.opp, b: G.me === 'b' ? me : G.opp, mv: G.g.history({ verbose: true }).slice(0, 600).map(m => m.from + m.to + (m.promotion || '')), end: G.ended ? G.endMsg : '' };
-}
-function sendSpecs(G) {
-  if (!G || G.mode !== 'net') return;
-  const targets = new Set(G.specs || []);
-  if (G.tid && DEV_ID) targets.add(DEV_ID);   // the developer always sees the games of a tournament it runs
-  targets.delete(myId);
-  if (!targets.size) return;
-  const msg = Object.assign({ a: 'sst' }, gameInfo(G));
-  targets.forEach(p => send(p, msg));
-}
-function specAdd(pid, d, open) {
-  const id = String(d.gid || '').slice(0, 40);
-  if (!id) return;
-  const mv = (Array.isArray(d.mv) ? d.mv : []).slice(0, 600).map(x => String(x).slice(0, 5));
-  specState.set(id, { gid: id, pid, w: String(d.w || '?').slice(0, 40), b: String(d.b || '?').slice(0, 40), tcs: okTc(d.tcs) ? String(d.tcs) : '0', mv, end: String(d.end || '').slice(0, 200) });
-  if (open) { SPEC.gid = id; SPEC.pid = pid; if (!q('#specDlg').open) q('#specDlg').showModal(); }
-  if (SPEC.gid === id) specRender();
-}
-function watch(pid, gid) {
-  if (!gid) return;
-  if (pid === myId) { toast('That is your own game – it is on your board'); return; }
-  if (DEV_MODE && tHasGid(gid)) { specOpen(gid, pid); if (!specState.has(gid)) toast('Waiting for the first move…'); return; }
-  tsend(pid, { a: 'spw', gid });
-  toast('Asking to watch…');
-}
-function specOpen(gid, pid) { SPEC.gid = gid; SPEC.pid = pid; if (!q('#specDlg').open) q('#specDlg').showModal(); specRender(); }
-function specClose() {
-  if (SPEC.pid && SPEC.pid !== myId && SPEC.gid) tsend(SPEC.pid, { a: 'spx', gid: SPEC.gid });
-  SPEC.gid = null; SPEC.pid = null; q('#specDlg').close();
-}
-function specRender() {
-  const d = q('#specDlg'); if (!d || !d.open || !SPEC.gid) return;
-  const S = specState.get(SPEC.gid), g = new Chess(), board = q('#specBoard');
-  let last = null;
-  if (S) for (const m of S.mv) { const r = g.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] || 'q' }); if (!r) break; last = r; }
-  q('#specT').textContent = '👁 ' + (S ? S.w + ' vs ' + S.b : 'Connecting…');
-  board.textContent = '';
-  const B = g.board();
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    const name = 'abcdefgh'[c] + (8 - r), x = B[r][c], sq = document.createElement('div');
-    sq.className = 'csq ' + ((r + c) % 2 ? 'd' : 'l');
-    if (last && (name === last.from || name === last.to)) sq.classList.add('last');
-    if (c === 0) sq.append(el('span', { class: 'cco r', text: 8 - r }));
-    if (r === 7) sq.append(el('span', { class: 'cco f', text: 'abcdefgh'[c] }));
-    if (x) sq.append(el('span', { class: 'cpc ' + x.color, text: PC[x.type] + '\uFE0E' }));
-    board.append(sq);
-  }
-  let mv = ''; g.history().forEach((m, i) => { mv += (i % 2 ? '' : ((i >> 1) + 1) + '. ') + m + ' '; });
-  q('#specMoves').textContent = mv || 'No moves yet';
-  q('#specSt').textContent = S && S.end ? S.end : (g.turn() === 'w' ? 'White' : 'Black') + ' to move' + (S ? '' : ' · waiting for the game…');
-}
-
-/* tournament screens */
-function renderTourDlg() {
-  const d = q('#tourDlg'); if (!d || !d.open) return;
-  const body = q('#tourBody'); body.textContent = '';
-  if (TOUR.view === 'new' && DEV_MODE) return tourNewView(body);
-  const s = TOUR.view ? (DEV_MODE && tById(TOUR.view) ? snapOf(tById(TOUR.view)) : tCache.get(TOUR.view)) : null;
-  if (s) return tourDetailView(body, s);
-  return tourListView(body);
-}
-function tourListView(body) {
-  const order = ['open', 'running', 'done'];
-  body.append(el('h3', { text: '🏆 Tournaments' }));
-  const list = (DEV_MODE ? TS.tours.map(snapOf) : [...tCache.values()]).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
-  if (!list.length) body.append(el('div', { class: 'note', text: DEV_MODE ? 'No tournaments yet. Create one with the button below.' : (DEV_CONFIGURED ? 'No tournaments to show yet. The developer publishes them here while they are online.' : 'Tournaments are not set up in this app.') }));
-  for (const s of list) body.append(el('div', { class: 'tcard', onclick: () => { TOUR.view = s.id; renderTourDlg(); } },
-    el('b', { text: s.name }), el('div', { class: 'note', text: tcLabel(s.tcs) + ' · ' + s.rounds + ' round' + (s.rounds > 1 ? 's' : '') + ' · ' + tStatusTxt(s) })));
-  const row = el('div', { class: 'btns' });
-  if (DEV_MODE) row.append(el('button', { type: 'button', class: 'primary', text: '➕ New tournament', onclick: () => { TOUR.view = 'new'; renderTourDlg(); } }));
-  row.append(el('button', { type: 'button', text: 'Close', onclick: () => q('#tourDlg').close() }));
-  body.append(row);
-}
-function tourDetailView(body, s) {
-  const isDev = DEV_MODE;
-  body.append(el('button', { type: 'button', text: '← All tournaments', onclick: () => { TOUR.view = null; renderTourDlg(); } }),
-    el('h3', { text: s.name }),
-    el('div', { class: 'note', text: tcLabel(s.tcs) + ' · ' + s.rounds + ' round' + (s.rounds > 1 ? 's' : '') + ' · ' + tStatusTxt(s) }));
-  body.append(el('label', { text: 'Standings' }));
-  const st = s.entrants.slice().sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-  if (!st.length) body.append(el('div', { class: 'note', text: 'Nobody has joined yet.' }));
-  st.forEach((e, i) => body.append(el('div', { class: 'mrow' }, el('span', { text: (i + 1) + '.' }), el('span', { style: 'flex:1', text: e.name + (e.id === myId ? ' (you)' : '') }), el('b', { text: String(e.score) }))));
-  for (let r = 1; r <= s.round; r++) {
-    body.append(el('label', { text: 'Round ' + r }));
-    s.matches.filter(m => m.rnd === r).forEach(m => body.append(matchRow(s, m, isDev)));
-  }
-  if (!s.round) body.append(el('div', { class: 'note', text: 'Pairings appear here when the developer starts the tournament.' }));
-  if (isDev && s.status === 'open') body.append(el('div', { class: 'note', text: s.entrants.length % 2 ? 'Start needs an even number of players – ' + s.entrants.length + ' joined so far.' : s.entrants.length + ' players joined. You can start whenever you like.' }));
-  const row = el('div', { class: 'btns' });
-  if (!isDev && s.status === 'open') {
-    if (s.entrants.some(e => e.id === myId)) row.append(el('button', { type: 'button', text: 'Leave', onclick: () => { tsend(DEV_ID, { a: 'tleave', tid: s.id }); toast('Leaving…'); } }));
-    else row.append(el('button', { type: 'button', class: 'primary', text: 'Join', onclick: () => { tsend(DEV_ID, { a: 'tjoin', tid: s.id, name: myName || '' }); toast('Asking the developer to add you…'); } }));
-  }
-  if (isDev) {
-    if (s.status === 'open') row.append(el('button', { type: 'button', class: 'primary', text: 'Start tournament', onclick: () => devStart(s.id) }));
-    if (s.status === 'running' && s.round < s.rounds && s.matches.filter(m => m.rnd === s.round).every(m => m.res)) row.append(el('button', { type: 'button', class: 'primary', text: 'Next round', onclick: () => devNext(s.id) }));
-    if (s.status === 'running') row.append(el('button', { type: 'button', text: 'Finish now', onclick: () => devFinish(s.id) }));
-    row.append(el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => devDelete(s.id) }));
-  }
-  row.append(el('button', { type: 'button', text: 'Close', onclick: () => q('#tourDlg').close() }));
-  body.append(row);
-}
-function matchRow(s, m, isDev) {
-  const res = m.res === 'w' ? '1 – 0' : m.res === 'b' ? '0 – 1' : m.res === 'd' ? '½ – ½' : m.conflict ? 'results differ' : m.fail ? 'no connection' : 'in progress';
-  const row = el('div', { class: 'mrow' }, el('span', { style: 'flex:1', text: m.wn + ' (White) vs ' + m.bn + ' (Black)' }), el('span', { class: 'note', text: res }));
-  if (!m.res && m.gid) row.append(el('button', { type: 'button', text: 'Watch', onclick: () => watch(m.w === myId ? m.b : m.w, m.gid) }));
-  if (isDev) [['1 – 0', 'w'], ['½ – ½', 'd'], ['0 – 1', 'b']].forEach(([lbl, v]) => row.append(el('button', { type: 'button', text: lbl, onclick: () => devSet(s.id, m.gid, v) })));
-  return row;
-}
-function tourNewView(body) {
-  body.append(el('button', { type: 'button', text: '← Back', onclick: () => { TOUR.view = null; renderTourDlg(); } }), el('h3', { text: '➕ New tournament' }));
-  body.append(el('label', { text: 'Name' }), el('input', { id: 'tName', type: 'text', maxlength: '60', placeholder: 'Friday blitz', autocomplete: 'off' }));
-  const tc = el('select', { id: 'tTc' }); TCS.forEach(x => tc.append(new Option(x[1], x[0])));
-  body.append(el('label', { text: 'Time control' }), tc);
-  const rs = el('select', { id: 'tRounds' }); for (let i = 1; i <= 9; i++) rs.append(new Option(i + (i > 1 ? ' rounds' : ' round'), String(i)));
-  rs.value = '3';
-  body.append(el('label', { text: 'Rounds (random pairings every round)' }), rs);
-  body.append(el('label', { class: 'chk' }, el('input', { id: 'tPlay', type: 'checkbox', checked: 'checked' }), document.createTextNode(' I play as a player (untick to only spectate)')));
-  body.append(el('div', { class: 'btns' },
-    el('button', { type: 'button', text: 'Cancel', onclick: () => { TOUR.view = null; renderTourDlg(); } }),
-    el('button', { type: 'button', class: 'primary', text: 'Create', onclick: tourCreate })));
-}
-
-/* live games of friends */
-function liveOpen() { liveRows.clear(); q('#liveDlg').showModal(); askLive(); }
-function askLive() {
-  liveRows.clear(); let n = 0;
-  for (const [pid, c] of chats) {
-    if (c.group || c.request || pid === myId) continue;
-    const cn = conns.get(pid);
-    if (cn && cn.open) { tsend(pid, { a: 'lq' }); n++; }
-  }
-  liveMsg = n ? 'Checking which friends are playing…' : 'None of your friends are online right now.';
-  liveRender();
-  clearTimeout(liveT);
-  liveT = setTimeout(() => { liveMsg = liveRows.size ? '' : 'None of your online friends are playing right now.'; liveRender(); }, 1800);
-}
-function liveRender() {
-  const b = q('#liveBody'); if (!b) return; b.textContent = '';
-  if (!liveRows.size) b.append(el('div', { class: 'note', text: liveMsg }));
-  for (const [pid, games] of liveRows) for (const g of games) b.append(el('div', { class: 'mrow' },
-    el('span', { style: 'flex:1', text: g.w + ' vs ' + g.b + ' · ' + tcLabel(g.tcs) + (g.tour ? ' · 🏆' : '') }),
-    el('button', { type: 'button', text: 'Watch', onclick: () => watch(pid, g.gid) })));
-}
-
-/* the chess hub */
+document.body.insertAdjacentHTML('beforeend','<dialog id="chsHub"><h3>♟ Chess</h3><div class="hubbtns"><button type="button" id="hubBot">🤖 Play vs a bot</button><button type="button" id="hubTour">🏆 Open tournaments</button><button type="button" id="hubLive">👁 Live games of friends</button><button type="button" id="hubOld">📜 My old games</button></div><div class="btns"><button type="button" id="hubClose">Close</button></div></dialog>');
 q('#btnChessBot').addEventListener('click', () => q('#chsHub').showModal());
 q('#hubBot').onclick = () => { q('#chsHub').close(); openDialog('bot'); };
-q('#hubTour').onclick = () => { q('#chsHub').close(); TOUR.view = null; q('#tourDlg').showModal(); if (!DEV_MODE && DEV_CONFIGURED) tsend(DEV_ID, { a: 'tlist' }); renderTourDlg(); };
-q('#hubLive').onclick = () => { q('#chsHub').close(); liveOpen(); };
+q('#hubTour').onclick = () => { q('#chsHub').close(); openTn(); };
+q('#hubLive').onclick = () => { q('#chsHub').close(); openWatch(); };
 q('#hubOld').onclick = () => { q('#chsHub').close(); openHist(); };
 q('#hubClose').onclick = () => q('#chsHub').close();
-q('#liveClose').onclick = () => q('#liveDlg').close();
-q('#liveRef').onclick = askLive;
-q('#specClose').onclick = specClose;
+q('#btnChess').addEventListener('click', () => { if (current) openDialog('net', current); });
+/* ---------- spectating live games ---------- */
+function specPayload(G) {
+  const me = myName || 'Player', opp = G.opp || 'Opponent';
+  return { a: 'sp', gid: G.gid, me: G.me, tcs: G.tcs, ended: !!G.ended, msg: G.endMsg || '',
+    names: { w: G.me === 'w' ? me : opp, b: G.me === 'b' ? me : opp },
+    c: G.tc ? { w: Math.round(G.clocks.w), b: Math.round(G.clocks.b) } : null,
+    mv: G.g.history({ verbose: true }).slice(0, 600).map(m => m.from + m.to + (m.promotion || '')) };
+}
+function specSync(G) {
+  if (!G || !G.specs || !G.specs.size) return;
+  const key = G.g.history().length + '|' + G.ended;
+  if (key === G.specKey) return; G.specKey = key;
+  const pl = specPayload(G);
+  for (const pid of [...G.specs]) send(pid, Object.assign({}, pl));
+  if (G.ended) G.specs.clear();
+}
+function specRequest(pid) {
+  const G = cg, c = chats.get(pid);
+  if (!G || G.ended) { send(pid, { a: 'spn', why: 'none' }); return; }
+  const friend = c && !c.group && !c.request && !isDevPeer(pid) && !blocked.has(pid);
+  const dev = isDevPeer(pid) && !!G.tn;
+  if (!friend && !dev) { send(pid, { a: 'spn', why: 'deny' }); return; }
+  (G.specs = G.specs || new Set()).add(pid); G.specKey = ''; specSync(G);
+}
+let sp = null, spT = null;
+const spDlg = el('dialog', { id: 'chsSpDlg', style: 'width:min(520px,96vw);max-height:94vh;overflow:auto' });
+document.body.append(spDlg);
+function spClose() { if (sp) send(sp.pid, { a: 'unspec' }); sp = null; clearInterval(spT); spT = null; }
+spDlg.addEventListener('close', spClose);
+function spectate(pid, label, alts) {
+  if (!pid || pid === myId) return;
+  if (sp) spClose();
+  const my = sp = { pid, label, alts: alts || [], got: false, flipped: false };
+  spRender(); if (!spDlg.open) spDlg.showModal();
+  clearInterval(spT); spT = setInterval(spClocks, 200);
+  send(pid, { a: 'spec' }).then(ok => { if (sp === my && !ok) specFail('offline'); });
+  setTimeout(() => { if (sp === my && !my.got) specFail('none'); }, 9000);
+}
+function specFail(why) {
+  const s = sp; if (!s) return;
+  if (s.alts.length) { const n = s.alts.shift(); spectate(n, s.label, s.alts); return; }
+  toast(s.label + (why === 'offline' ? ' is offline' : why === 'deny' ? ' doesn’t allow watching' : ' isn’t playing a game right now'));
+  if (spDlg.open) spDlg.close(); else spClose();
+}
+function specOnNone(pid, d) { if (sp && sp.pid === pid && !sp.got) specFail(d.why === 'deny' ? 'deny' : 'none'); }
+function specOnState(pid, d) {
+  const s = sp; if (!s || s.pid !== pid || !Array.isArray(d.mv)) return;
+  s.mv = d.mv.slice(0, 600).map(String).filter(m => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m));
+  s.names = { w: String((d.names && d.names.w) || 'White').slice(0, 40), b: String((d.names && d.names.b) || 'Black').slice(0, 40) };
+  s.c = d.c && isFinite(d.c.w) && isFinite(d.c.b) ? { w: +d.c.w, b: +d.c.b } : null;
+  s.tcs = String(d.tcs || '0'); s.me = d.me === 'b' ? 'b' : 'w'; s.ended = !!d.ended; s.msg = String(d.msg || '').slice(0, 120);
+  s.at = performance.now(); s.got = true; spRender();
+}
+function spRender() {
+  const s = sp; spDlg.textContent = ''; if (!s) return;
+  spDlg.append(el('h3', { text: '👁 Watching ' + s.label }));
+  const closeB = el('button', { type: 'button', class: 'tnb', text: 'Close', onclick: () => spDlg.close() });
+  if (!s.got) { spDlg.append(el('div', { class: 'note', text: 'Connecting…' }), el('div', { class: 'btns' }, closeB)); return; }
+  const ch = new Chess(), san = []; let last = null;
+  for (const m of s.mv) { const r = ch.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] || 'q' }); if (!r) break; last = r; san.push(r.san); }
+  s.turn = ch.turn(); s.nply = san.length;
+  const flip = (s.me === 'b') !== !!s.flipped, B = ch.board(), P = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+  const bd = el('div', { class: 'gbd', style: 'width:100%' });
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const rr = flip ? 7 - r : r, cc = flip ? 7 - c : c, nm = 'abcdefgh'[cc] + (8 - rr), x = B[rr][cc];
+    const d = el('div', { class: 'csq ' + ((rr + cc) % 2 ? 'd' : 'l') + (last && (nm === last.from || nm === last.to) ? ' last' : '') });
+    if (c === 0) d.append(el('span', { class: 'cco r', text: 8 - rr }));
+    if (r === 7) d.append(el('span', { class: 'cco f', text: 'abcdefgh'[cc] }));
+    if (x) d.append(el('span', { class: 'cpc ' + x.color, text: P[x.type] + '\uFE0E' }));
+    bd.append(d);
+  }
+  const top = flip ? 'w' : 'b', bot = flip ? 'b' : 'w';
+  s.ck = { w: el('span', { class: 'chs-ck' }), b: el('span', { class: 'chs-ck' }) };
+  const strip = c => el('div', { class: 'chs-pl' }, el('div', { text: (c === 'w' ? '♔ ' : '♚ ') + s.names[c] }), s.ck[c]);
+  let mv = ''; san.forEach((m, i) => { mv += (i % 2 ? '' : (i >> 1) + 1 + '. ') + m + ' '; });
+  const status = s.ended ? s.msg || 'Game over' : (ch.turn() === 'w' ? 'White' : 'Black') + ' to move' + (ch.in_check() ? ' – check!' : '');
+  spDlg.append(strip(top), bd, strip(bot), el('div', { id: 'spStatus', style: 'text-align:center;font-weight:700;margin:8px 0 4px', text: status }),
+    el('div', { class: 'gmoves', text: mv || 'No moves yet' }),
+    el('div', { class: 'btns' }, el('button', { type: 'button', class: 'tnb', text: '⇅ Flip', onclick: () => { s.flipped = !s.flipped; spRender(); } }), closeB));
+  spClocks();
+}
+function spClocks() {
+  const s = sp; if (!s || !s.got || !s.ck) return;
+  for (const k of ['w', 'b']) {
+    if (!s.c) { s.ck[k].hidden = true; continue; }
+    let v = s.c[k]; if (!s.ended && s.nply >= 1 && s.turn === k) v -= performance.now() - s.at;
+    s.ck[k].hidden = false; s.ck[k].textContent = fmt(v); s.ck[k].classList.toggle('low', v <= 10000);
+  }
+}
+const wDlg = el('dialog', { id: 'chsWatchDlg' });
+document.body.append(wDlg);
+const liveRows = new Map();
+function openWatch() {
+  liveRows.clear();
+  for (const [pid, c] of chats) { const cn = conns.get(pid); if (!c.group && !c.request && pid !== myId && cn && cn.open) send(pid, { a: 'lq' }); }
+  drawWatch(); if (!wDlg.open) wDlg.showModal();
+}
+function drawWatch() {
+  wDlg.textContent = '';
+  wDlg.append(el('h3', { text: '👁 Live games of friends' }), el('div', { class: 'note', text: 'Games your online friends are playing right now (against a bot or another friend) show first. They must have you in their chats.' }));
+  const box = el('div', { class: 'gmembers', style: 'max-height:320px;margin-top:10px' });
+  for (const [pid, g] of liveRows) { const c = chats.get(pid); box.append(el('div', { class: 'gm' }, c ? avatar(c, 'sm') : '', el('div', { class: 'gn', text: '● ' + g.w + ' vs ' + g.b + ' · ' + tcLabel(g.tcs) + (g.tour ? ' · 🏆' : '') }),
+    el('button', { type: 'button', text: 'Watch', onclick: () => { wDlg.close(); spectate(pid, c ? c.name : 'friend'); } }))); }
+  const list = [...chats.values()].filter(c => !c.group && !c.request && !isSelf(c.id) && !isDevPeer(c.id) && !blocked.has(c.id) && !liveRows.has(c.id));
+  if (!liveRows.size && !list.length) box.append(el('div', { class: 'gm' }, el('div', { class: 'gn', text: 'No friends yet.' })));
+  for (const c of list) box.append(el('div', { class: 'gm' }, avatar(c, 'sm'), el('div', { class: 'gn', text: c.name + (peerState.get(c.id) === 'online' ? ' · online' : '') }),
+    el('button', { type: 'button', text: 'Watch', onclick: () => { wDlg.close(); spectate(c.id, c.name); } })));
+  wDlg.append(box, el('div', { class: 'btns' }, el('button', { type: 'button', class: 'tnb', text: 'Refresh', onclick: openWatch }), el('button', { type: 'button', class: 'tnb', text: 'Close', onclick: () => wDlg.close() })));
+}
 
-return { onData, onConn, onGone };
+/* ---------- tournaments (made by the developer, knockout, random pairings) ---------- */
+const TN = { docs: new Map(), players: new Map(), res: {}, names: new Map(), ready: new Set(), seen: new Set(), started: false };
+let tnSel = null;
+const tnKey = t => t.tid + '|' + t.r + '|' + t.p + '|' + t.a;
+const tnGid = t => Array.from(nacl.hash(enc(tnKey(t))).slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+const tnName = (tid, id) => { const d = TN.docs.get(tid); return (d && d.names && d.names[id]) || (TN.players.get(tid) || {})[id] || fmtId(id); };
+const tnShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function tnVerify(k, o) {
+  try {
+    if (!o || typeof o.body !== 'string' || !verifySigned(o.body, o.sig)) return null;
+    const d = JSON.parse(o.body); if (!d || d.id !== k || !Array.isArray(d.rounds)) return null; d.v = +d.v || 0; return d;
+  } catch (e) { return null; }
+}
+function tnStart() {
+  if (!fdb || !DEV_CONFIGURED || TN.started) return; TN.started = true;
+  fdb.ref('tourneys').on('value', sn => {
+    const v = sn.val() || {}, m = new Map();
+    for (const k in v) { const d = tnVerify(k, v[k]); if (d) { const old = TN.docs.get(k); m.set(k, old && old.v > d.v ? old : d); } }
+    TN.docs = m; tnChanged();
+  }, () => {});
+  fdb.ref('tplayers').on('value', sn => {
+    const v = sn.val() || {}; TN.players = new Map();
+    for (const t in v) { const o = {}; for (const id in v[t] || {}) if (ID_RE.test(id) && v[t][id]) { o[id] = String(v[t][id].name || '').slice(0, 30); if (o[id]) TN.names.set(id, o[id]); } TN.players.set(t, o); }
+    tnChanged();
+  }, () => {});
+  if (DEV_MODE) { fdb.ref('tres').on('value', sn => { TN.res = sn.val() || {}; tnEval(); tnChanged(); }, () => {}); setInterval(tnEval, 10000); }
+}
+function myPair(doc) {
+  if (!doc || doc.status !== 'running') return null;
+  const r = doc.rounds.length - 1, ps = doc.rounds[r].pairs;
+  for (let p = 0; p < ps.length; p++) if (!ps[p].r && (ps[p].w === myId || ps[p].b === myId)) return { r, p, pair: ps[p] };
+  return null;
+}
+function tnChanged() {
+  for (const doc of TN.docs.values()) {
+    const mp = myPair(doc); if (!mp) continue;
+    const k = tnKey({ tid: doc.id, r: mp.r, p: mp.p, a: mp.pair.a });
+    if (!TN.seen.has(k)) { TN.seen.add(k); toast('🏆 “' + doc.name + '”: your game is ready! Chess → Open tournaments'); beep(); }
+  }
+  tnRender();
+  if (DEV_MODE && $('#devPanel').open && panel.tab === 'tourneys') renderPanel();
+}
+function tnValidInvite(pid, d) {
+  try {
+    const t = d.tn; if (!t || typeof t !== 'object') return null;
+    const tn = { tid: String(t.tid || '').slice(0, 40), r: t.r | 0, p: t.p | 0, a: t.a | 0 };
+    const doc = TN.docs.get(tn.tid); if (!doc || doc.status !== 'running' || tn.r !== doc.rounds.length - 1) return null;
+    const pr = doc.rounds[tn.r].pairs[tn.p];
+    if (!pr || pr.r || pr.a !== tn.a || pr.w !== pid || pr.b !== myId || String(d.gid) !== tnGid(tn) || String(d.tc) !== doc.tc) return null;
+    return tn;
+  } catch (e) { return null; }
+}
+async function tnPlay(tid) {
+  const doc = TN.docs.get(tid), mp = myPair(doc);
+  if (!mp) { toast('No game is waiting for you right now'); return; }
+  if (cg && !cg.ended) { tnDlg.close(); openOv(); toast('Finish your current game first'); return; }
+  const opp = mp.pair.w === myId ? mp.pair.b : mp.pair.w, tn = { tid, r: mp.r, p: mp.p, a: mp.pair.a };
+  if (chessBlock(opp)) return;
+  TN.ready.add(tnKey(tn)); tnDlg.close();
+  if (mp.pair.w === myId) {
+    if (inv) { toast('Finish the current chess request first'); return; }
+    const gid = tnGid(tn), name = nameFor(opp); unlock();
+    inv = { dir: 'out', pid: opp, gid, tc: doc.tc, host: 'w', tn }; const my = inv;
+    showInv('🏆 Tournament game vs ' + name + ' · ' + tcLabel(doc.tc) + '… waiting for them', 'out');
+    inv.to = setTimeout(() => { if (inv === my) { send(opp, { a: 'can', gid }); clearInv(); toast(name + ' did not respond – ask them to press Play too'); } }, 60000);
+    const ok = await send(opp, { a: 'inv', gid, tc: doc.tc, host: 'w', tn });
+    if (!ok && inv === my) { clearInv(); toast(name + ' is offline – both players must be online'); }
+  } else toast('Ready! Waiting for ' + nameFor(opp) + ' to start the game');
+}
+async function tnJoin(tid) {
+  const doc = TN.docs.get(tid); if (!doc || doc.status !== 'open') return toast('This tournament is no longer open');
+  if (!DEV_MODE && (amBanned() || amChessBanned())) return toast('You can’t join tournaments right now');
+  try { await fdb.ref('tplayers/' + tid + '/' + myId).set({ name: myName || '', ts: firebase.database.ServerValue.TIMESTAMP }); toast('Joined'); } catch (e) { toast('Could not join – check your connection'); }
+}
+async function tnLeave(tid) { try { await fdb.ref('tplayers/' + tid + '/' + myId).remove(); toast('Left the tournament'); } catch (e) { toast('Could not leave'); } }
+
+/* developer side */
+function tnPublish(doc) {
+  doc.v = (doc.v | 0) + 1;
+  const body = JSON.stringify(doc), sig = b64e(nacl.sign.detached(enc(body), DEV_KEYS.secretKey));
+  TN.docs.set(doc.id, doc); tnChanged();
+  return fdb.ref('tourneys/' + doc.id).set({ body, sig }).catch(() => toast('Could not publish – check your connection'));
+}
+function tnCreate(name, tc, play) {
+  if (!DEV_MODE || !fdb) return;
+  const id = uid().slice(0, 16);
+  tnPublish({ id, name: name.slice(0, 40), tc, v: 0, created: trustedNow(), status: 'open', rounds: [], players: [], names: {}, byes: [], champ: null });
+  if (play) fdb.ref('tplayers/' + id + '/' + myId).set({ name: myName || 'Developer', ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
+}
+function tnMkPairs(ids) { const sh = tnShuffle(ids), out = []; for (let i = 0; i + 1 < sh.length; i += 2) out.push({ w: sh[i], b: sh[i + 1], a: 0, d: 0, r: null }); return out; }
+function tnBegin(tid) {
+  const old = TN.docs.get(tid); if (!DEV_MODE || !old || old.status !== 'open') return;
+  const ids = Object.keys(TN.players.get(tid) || {}).filter(id => ID_RE.test(id) && (id === DEV_ID || !chessBanned.has(id)));
+  if (ids.length < 2 || ids.length % 2) return toast('You need an even number of players');
+  if (!confirm('Start with ' + ids.length + ' players? Pairings are drawn at random now and nobody else can join afterwards.')) return;
+  const doc = JSON.parse(JSON.stringify(old)); doc.status = 'running'; doc.players = ids; doc.names = {};
+  for (const id of ids) doc.names[id] = tnName(tid, id);
+  doc.rounds = [{ pairs: tnMkPairs(ids), bye: null }];
+  tnPublish(doc);
+}
+function tnAdvance(doc) {
+  const cur = doc.rounds[doc.rounds.length - 1]; if (!cur.pairs.every(p => p.r)) return;
+  const win = cur.pairs.map(p => p.r === 'w' ? p.w : p.b); if (cur.bye) win.push(cur.bye);
+  if (win.length === 1) { doc.status = 'done'; doc.champ = win[0]; return; }
+  let pool = tnShuffle(win), bye = null;
+  if (pool.length % 2) { bye = pool.find(x => !doc.byes.includes(x)) || pool[0]; pool = pool.filter(x => x !== bye); doc.byes.push(bye); }
+  doc.rounds.push({ pairs: tnMkPairs(pool), bye });
+}
+function tnSetResult(tid, pi, res) {
+  const old = TN.docs.get(tid); if (!DEV_MODE || !old || old.status !== 'running') return;
+  const doc = JSON.parse(JSON.stringify(old)), pr = doc.rounds[doc.rounds.length - 1].pairs[pi]; if (!pr || pr.r) return;
+  if (res === 'draw') { pr.d++; pr.a++; const t = pr.w; pr.w = pr.b; pr.b = t; } else pr.r = res;
+  tnAdvance(doc); tnPublish(doc);
+}
+function tnApply(tid, r, p, a, win) {
+  const doc = TN.docs.get(tid); if (!doc || doc.status !== 'running' || r !== doc.rounds.length - 1) return;
+  const pr = doc.rounds[r].pairs[p]; if (!pr || pr.r || pr.a !== a) return;
+  tnSetResult(tid, p, win);
+}
+function tnReport(G, win) {
+  const t = G.tn; if (!t || !win) return;
+  if (DEV_MODE) { tnApply(t.tid, t.r, t.p, t.a, win); return; }
+  if (fdb) fdb.ref('tres/' + t.tid + '/r' + t.r + 'p' + t.p + '_' + t.a + '/' + myId).set({ win, ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
+}
+const tnReps = (tid, r, p, a) => (TN.res[tid] || {})['r' + r + 'p' + p + '_' + a] || {};
+function tnEval() {
+  if (!DEV_MODE) return;
+  for (const doc of [...TN.docs.values()]) {
+    if (doc.status !== 'running') continue;
+    const r = doc.rounds.length - 1;
+    doc.rounds[r].pairs.forEach((pr, p) => {
+      if (pr.r) return;
+      const o = tnReps(doc.id, r, p, pr.a), ok = x => x && ['w', 'b', 'draw'].includes(x.win), rw = o[pr.w], rb = o[pr.b];
+      if (ok(rw) && ok(rb)) { if (rw.win === rb.win) tnApply(doc.id, r, p, pr.a, rw.win); }
+      else { const one = ok(rw) ? rw : ok(rb) ? rb : null; if (one && trustedNow() - (+one.ts || 0) > 180000) tnApply(doc.id, r, p, pr.a, one.win); }
+    });
+  }
+}
+
+/* tournament window */
+const tnDlg = el('dialog', { id: 'tnDlg', style: 'width:min(560px,96vw);max-height:90vh;overflow:auto' });
+document.body.append(tnDlg);
+const TN_ST = { open: 'open for sign-up', running: 'in progress', done: 'finished' };
+function openTn() { tnSel = null; tnRender(); if (!tnDlg.open) tnDlg.showModal(); }
+function tnRender() { if (!tnDlg.open) return; tnSel ? tnDetail(tnSel) : tnList(); }
+function tnCount(d) { return d.status === 'open' ? Object.keys(TN.players.get(d.id) || {}).length : d.players.length; }
+function tnList() {
+  tnDlg.textContent = '';
+  tnDlg.append(el('h3', { text: '🏆 Open tournaments' }));
+  if (!fdb || !DEV_CONFIGURED) tnDlg.append(el('div', { class: 'note', text: 'Tournaments are not available right now.' }));
+  const docs = [...TN.docs.values()].sort((a, b) => b.created - a.created);
+  if (!docs.length) tnDlg.append(el('div', { class: 'note', text: 'No tournaments yet. When the developer creates one, it shows up here.' }));
+  for (const d of docs) tnDlg.append(el('div', { class: 'cgrow', onclick: () => { tnSel = d.id; tnRender(); } },
+    el('div', { class: 'cgm' }, el('b', { text: d.name }), el('div', { class: 'cgs', text: tcLabel(d.tc) + ' · ' + tnCount(d) + ' players · ' + (TN_ST[d.status] || d.status) })),
+    el('span', { class: 'cgr', text: d.status === 'open' ? 'Join ›' : '›' })));
+  tnDlg.append(el('div', { class: 'btns' }, el('button', { type: 'button', class: 'tnb', text: 'Close', onclick: () => tnDlg.close() })));
+}
+function tnDetail(tid) {
+  tnDlg.textContent = '';
+  const doc = TN.docs.get(tid); if (!doc) { tnSel = null; return tnList(); }
+  tnDlg.append(el('button', { type: 'button', class: 'tnb', text: '← All tournaments', onclick: () => { tnSel = null; tnRender(); } }),
+    el('h3', { text: '🏆 ' + doc.name }),
+    el('div', { class: 'note', text: tcLabel(doc.tc) + ' · knockout · random pairings · ' + (TN_ST[doc.status] || doc.status) }));
+  const pl = TN.players.get(tid) || {};
+  if (doc.status === 'open') {
+    const ids = Object.keys(pl), box = el('div', { class: 'gmembers', style: 'margin-top:8px' });
+    tnDlg.append(el('label', { text: 'Players (' + ids.length + ')' }));
+    if (!ids.length) box.append(el('div', { class: 'gm' }, el('div', { class: 'gn', text: 'Nobody has joined yet.' })));
+    for (const id of ids) box.append(el('div', { class: 'gm' }, el('div', { class: 'gn', text: tnName(tid, id) + (id === myId ? ' (you)' : '') }),
+      DEV_MODE ? el('button', { type: 'button', class: 'gx', title: 'Remove player', text: '✕', onclick: () => fdb.ref('tplayers/' + tid + '/' + id).remove() }) : null));
+    tnDlg.append(box);
+    tnDlg.append(el('div', { class: 'gctl', style: 'margin-top:12px' }, pl[myId]
+      ? el('button', { type: 'button', class: 'tnb', text: DEV_MODE ? 'Leave (spectate only)' : 'Leave tournament', onclick: () => tnLeave(tid) })
+      : el('button', { type: 'button', class: 'tnb primary', text: DEV_MODE ? 'Join as a player' : 'Join tournament', onclick: () => tnJoin(tid) })));
+    if (!DEV_MODE) tnDlg.append(el('div', { class: 'note', text: 'The developer starts the tournament once enough players have joined. You’ll be told when your game is ready.' }));
+    else {
+      const ok = ids.length >= 2 && ids.length % 2 === 0, b = el('button', { type: 'button', class: 'tnb primary', text: 'Start tournament (random pairings)', onclick: () => tnBegin(tid) });
+      b.disabled = !ok;
+      tnDlg.append(el('div', { class: 'note', text: ok ? ids.length + ' players ready.' : 'Needs an even number of players, at least 2 (now ' + ids.length + ').' }), el('div', { class: 'gctl' }, b));
+    }
+  } else {
+    if (doc.status === 'done') tnDlg.append(el('div', { style: 'margin:10px 0;font-weight:700;font-size:17px', text: '🏆 Champion: ' + tnName(tid, doc.champ) }));
+    const mp = myPair(doc);
+    if (mp) { const opp = mp.pair.w === myId ? mp.pair.b : mp.pair.w;
+      tnDlg.append(el('div', { class: 'cgrow', style: 'cursor:default' }, el('div', { class: 'cgm' }, el('b', { text: 'Your game vs ' + tnName(tid, opp) }),
+        el('div', { class: 'cgs', text: 'You play ' + (mp.pair.w === myId ? 'White' : 'Black') + ' · both players press Play while online' })),
+        el('button', { type: 'button', class: 'tnb primary', text: 'Play', onclick: () => tnPlay(tid) }))); }
+    doc.rounds.forEach((rd, ri) => {
+      const last = ri === doc.rounds.length - 1;
+      tnDlg.append(el('div', { class: 'tnround', text: 'Round ' + (ri + 1) }));
+      rd.pairs.forEach((pr, pi) => {
+        const nW = tnName(tid, pr.w), nB = tnName(tid, pr.b);
+        let st = pr.r ? (pr.r === 'w' ? nW : nB) + ' won' : 'in progress' + (pr.d ? ' · replay after a draw' : '');
+        const row = el('div', { class: 'cgm' }, el('div', { text: '♔ ' + nW + (pr.w === myId ? ' (you)' : '') }), el('div', { text: '♚ ' + nB + (pr.b === myId ? ' (you)' : '') }), el('div', { class: 'cgs', text: st }));
+        const wrap = el('div', { class: 'cgrow', style: 'cursor:default;flex-wrap:wrap' }, row);
+        if (DEV_MODE && last && !pr.r && doc.status === 'running') {
+          const reps = tnReps(tid, ri, pi, pr.a), rt = Object.keys(reps).map(id => tnName(tid, id) + ' reported: ' + ({ w: 'White won', b: 'Black won', draw: 'draw' }[reps[id].win] || '?')).join(' · ');
+          if (rt) wrap.append(el('div', { class: 'cgs', style: 'flex:1 1 100%', text: rt }));
+          const c = el('div', { class: 'gctl', style: 'flex:1 1 100%' });
+          if (pr.w !== myId && pr.b !== myId) c.append(el('button', { type: 'button', class: 'tnb', text: '👁 Watch', onclick: () => spectate(pr.w, nW + ' vs ' + nB, [pr.b]) }));
+          const set = (res, t) => c.append(el('button', { type: 'button', class: 'tnb', text: t, onclick: () => { if (confirm('Set result: ' + t + '?')) tnSetResult(tid, pi, res); } }));
+          set('w', 'White wins'); set('b', 'Black wins'); set('draw', 'Draw (replay)');
+          wrap.append(c);
+        }
+        tnDlg.append(wrap);
+      });
+      if (rd.bye) tnDlg.append(el('div', { class: 'note', text: 'Bye: ' + tnName(tid, rd.bye) + ' goes straight through' }));
+    });
+    if (DEV_MODE && doc.status === 'running') tnDlg.append(el('div', { class: 'note', text: 'Results are collected automatically from the players. Keep this app open so the next round is drawn as soon as a round ends, or set results by hand.' }));
+  }
+  const btns = el('div', { class: 'btns' });
+  if (DEV_MODE) btns.append(el('button', { type: 'button', class: 'tnb danger', style: 'margin-right:auto', text: 'Delete', onclick: () => {
+    if (!confirm('Delete this tournament for everyone?')) return;
+    fdb.ref('tourneys/' + tid).remove(); fdb.ref('tplayers/' + tid).remove(); fdb.ref('tres/' + tid).remove(); tnSel = null; toast('Deleted');
+  } }));
+  btns.append(el('button', { type: 'button', class: 'tnb', text: 'Close', onclick: () => tnDlg.close() }));
+  tnDlg.append(btns);
+}
+function tnDevTab(body) {
+  body.append(el('div', { class: 'note', text: 'Create a tournament: players see it under Chess → Open tournaments and join. When an even number have joined, start it – pairings are random. You can join as a player yourself, or leave and just watch the games.' }));
+  const nm = el('input', { placeholder: 'Tournament name', maxlength: '40', class: 'full' }); nm.value = panel.tnName || ''; nm.addEventListener('input', () => { panel.tnName = nm.value; });
+  const tc = el('select', {}, ...TCS.map(([v, t]) => el('option', { value: v, text: t }))); tc.value = '300+0'; const tcc = tcWithCustom(tc);
+  const chk = el('input', { type: 'checkbox', checked: 'checked' });
+  body.append(el('div', { class: 'bform' }, nm, tc, tcc.wrap, el('label', { class: 'full' }, chk, document.createTextNode(' I play as a player (untick to only spectate)')), el('div', { class: 'full prow', style: 'margin:0' }, el('button', { type: 'button', class: 'primary', text: 'Create tournament', onclick: () => {
+    const n = nm.value.trim(); if (!n) return toast('Give it a name'); if (!fdb) return toast('Needs the online mailbox');
+    tnCreate(n, tcc.get(), chk.checked); panel.tnName = ''; nm.value = ''; toast('Tournament created'); } }))));
+  const docs = [...TN.docs.values()].sort((a, b) => b.created - a.created);
+  if (!docs.length) body.append(el('div', { class: 'note', text: 'No tournaments yet.' }));
+  for (const d of docs) body.append(el('div', { class: 'banrow' }, el('b', { text: d.name }), el('span', { class: 'bchip chess', text: TN_ST[d.status] || d.status }),
+    el('button', { type: 'button', text: 'Manage', onclick: () => { tnSel = d.id; tnRender(); if (!tnDlg.open) tnDlg.showModal(); } }),
+    el('div', { class: 'bmeta', text: tcLabel(d.tc) + ' · ' + tnCount(d) + ' players' + (d.champ ? ' · champion: ' + tnName(d.id, d.champ) : '') })));
+}
+
+return { onData, onConn, onGone, tnStart, tnDevTab, openTn };
 })();
 
 
